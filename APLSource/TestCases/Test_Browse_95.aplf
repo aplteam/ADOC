@@ -1,0 +1,22 @@
+ R←Test_Browse_95(stopFlag batchFlag);⎕TRAP;ps;filename;html
+⍝ Sub titles stay with their object when only some objects have one
+ R←T._Failed
+ ⎕TRAP←(999 'C' '. ⍝ Deliberate error')(0 'N')
+ ##.ADOC.ADOC.RestoreDefaults
+
+ #.⎕SHADOW'Temp'
+ 'Temp'#.⎕NS''
+
+ #.Temp.⎕FIX':Class Foo' '∇r←Hi' ':Access Public Shared' 'r←1' '∇' ':EndClass'
+ #.Temp.⎕FIX':Class Goo' '∇r←Hi' ':Access Public Shared' 'r←1' '∇' ':EndClass'
+ ps←##.ADOC.ADOC.CreateBrowseDefaults
+ ps.view←0
+ ps.SubTitles←',grp-Goo-1.2.3'
+ filename←ps ##.ADOC.ADOC.Browse #.Temp.(Foo Goo)
+ html←⊃⎕NGET filename
+ FilesAndDirs.DeleteFile filename
+ →T.PassesIf∨/'<a href="#ch0001">Foo</a>'⍷html
+ →T.PassesIf∨/'<a href="#ch0002">grp-Goo-1.2.3</a>'⍷html
+
+ ##.ADOC.ADOC.RestoreDefaults
+ R←T._OK

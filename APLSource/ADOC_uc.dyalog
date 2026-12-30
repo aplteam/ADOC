@@ -5,6 +5,7 @@
 ⍝ 2023-05-30 Kai: Transformed into a Tatin package plus plenty of improvements and fixes
 ⍝ 2025-02-23 Kai: Converted to a namespace
 ⍝ 2025-03-09 Kai: Help fixed
+⍝ 2026-12-30 Kai: -filename= is honoured; no argument means the namespace the user command was called from
 
     ⎕IO←⎕ML←1
 
@@ -24,6 +25,9 @@
           :If ∨/bool←'##.'∘{⍺≡(⍴⍺)↑⍵}¨Args.Arguments
               calledFrom←{⊃⍵↓⍨'⎕SE'{+/∧\⍺∘≡¨(⍴⍺)↑¨⍵}⍵}⎕NSI
               (bool/Args.Arguments)←calledFrom∘{⍺,'.',⍵}¨bool/Args.Arguments
+          :EndIf
+          :If 0=≢Args.Arguments
+              Args.Arguments←,⊂GetNameOfCallingNamespace ⍬
           :EndIf
           Args.Arguments←∪LocateStuff Args.Arguments
           :If 0≢Args.summary
@@ -68,10 +72,13 @@
           r,←⊂' -title={text}    Add a custom title with the content {text}.'
           r,←⊂' -browser={path}  Use the non-default browser specified.'
           r,←⊂' -summary[=full]  Returns summarized information about the object members (optionally including full fn headers).'
-          r,←⊂' -filename=       Modifier Default is a temp filename but allows any filename'
-          r,←⊂' -version         Returns the version number of ADOC used. If specified everythings else is ignored.'
+          r,←⊂' -filename={path} Save the HTML page under this name rather than in a temp file. Overwrites an existing file.'
+          r,←⊂' -ref=0           Suppress the "Reference" part.'
+          r,←⊂' -toc=0           Suppress the table of contents.'
+          r,←⊂' -version         Returns the version number of ADOC used. If specified everything else is ignored.'
           r,←⊂''
           r,←⊂'* When ]ADoc is called without an argument it will investigate the namespace the user command was called from'
+          r,←⊂'  (but not `#` or `⎕SE`)'
           r,←⊂'* When objects are not addressed with a full name (= start neither with `#` nor with `⎕SE`) then the user command '
           r,←⊂'  will try to find the objects in the namespace the user command was called from. If they cannot be found there'
           r,←⊂'  ADOC will assume they live in `#`.'
@@ -91,7 +98,7 @@
           :If 3501⌶⍬ ⍝ Connected to Ride?
               r←⊂']Open ',filename
           :Else
-              r←⊂'HTML save in ',filename
+              r←⊂'HTML saved in ',filename
           :EndIf
       :EndSelect
       r,←(l=0)/⊂']',Cmd,' -??  ⍝ for syntax details'
@@ -122,28 +129,21 @@
       :EndIf
     ∇
 
-    ∇ r←AdocBrowse Args;title;ref;cs;browser;params;includeRefeference;toc;subTitles;list
-      'No argument provided?!'Assert 0<≢Args.Arguments
+    ∇ r←AdocBrowse Args;title;ref;browser;params;includeReference;toc;subTitles
       title←''Args.Switch'title' ⍝ default is empty
-      (Args.Arguments title subTitles)←title CheckArgumentsForTatin Args.Arguments
+      (Args.Arguments subTitles)←CheckArgumentsForTatin Args.Arguments
       browser←''Args.Switch'browser' ⍝ default is empty
-      includeRefeference←1 Args.Switch'ref'
+      includeReference←1 Args.Switch'ref'
       toc←1 Args.Switch'toc'
       params←⍎'⎕SE.ADOC.CreateBrowseDefaults'Args.Switch'params'
       params.SubTitles←⊃{⍺,',',⍵}/subTitles
       :If 0≠≢browser
           params.BrowserPath←browser
       :EndIf
-      :If 0≠≢title
-          params.Title←title
-      :EndIf
-      params.IncludeReference←includeRefeference
+      params.Title←title
+      params.IncludeReference←includeReference
       params.Toc←toc
-      params.Filename←{(,0)≡,⍵:'' ⋄ ⍵}params.Filename
-      :If 0=≢Args.Arguments
-          Args.Arguments←{0::'' ⋄ ⍵[¯1+(⊂'⎕SE')⍳⍨1 ⎕C ⍵]}⌽⎕NSI
-      :EndIf
-      'Nothing to process?!'⎕SIGNAL 6/⍨0=≢Args.Arguments
+      params.Filename←''Args.Switch'filename' ⍝ default is empty: use a temp file
       ref←CheckRefs¨Args.Arguments
       :If ∨/⍬∘≡¨ref
           r←'Invalid right argument'
@@ -175,12 +175,23 @@
       r↓⍨←¯3
     ∇
 
-    ∇ r←LocateStuff r;i;this;type;calledFrom
+    ∇ ref←GetCallingNamespace dummy
+    ⍝ Returns a ref to the namespace the user command was called from.
+      ref←('⎕SE.'{+/∧\⍺∘≡¨(≢⍺)↑¨⍵}⎕XSI)⊃⎕RSI
+    ∇
+
+    ∇ name←GetNameOfCallingNamespace dummy
+    ⍝ Returns the full name of the namespace the user command was called from, but throws an error
+    ⍝ in case that is `#` or `⎕SE`: they cannot be documented.
+      name←⍕GetCallingNamespace ⍬
+      'Please specify a class or namespace: without an argument ]ADoc must be called from within a namespace'Assert~(⊂name)∊,¨'#' '⎕SE'
+    ∇
+
+    ∇ r←LocateStuff r;i;this;calledFrom
       :For i :In ⍳≢r
           this←i⊃r
           :If ~(⊃this)∊'#⎕'
-              type←⎕NC⊂'#.',this
-              calledFrom←('⎕SE.'{+/∧\⍺∘≡¨(≢⍺)↑¨⍵}⎕XSI)⊃⎕RSI
+              calledFrom←GetCallingNamespace ⍬
               :If 9=calledFrom.⎕NC this
                   this←(⍕calledFrom),'.',this
               :Else
@@ -191,7 +202,7 @@
       :EndFor
     ∇
 
-    ∇ (r title subTitles)←title CheckArgumentsForTatin args;arg;name;ref;flag;buff;bool
+    ∇ (r subTitles)←CheckArgumentsForTatin args;arg;name;ref;flag;buff
       r←subTitles←''
       :For arg :In args
           name←⍕ref←⍎arg

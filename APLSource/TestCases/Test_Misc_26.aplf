@@ -1,0 +1,18 @@
+ R←Test_Misc_26(stopFlag batchFlag);⎕TRAP;names;before
+⍝ `RestoreDefaults` resets all shared properties
+ R←T._Failed
+ ⎕TRAP←(999 'C' '. ⍝ Deliberate error')(0 'N')
+ ##.ADOC.ADOC.RestoreDefaults
+
+ #.⎕SHADOW'Temp'
+ 'Temp'#.⎕NS''
+
+ names←'BrowserPath' 'Title' 'ignoreCopyright' 'ignoreHistory' 'ignoreVersion' 'view'
+ before←##.ADOC.ADOC∘{⍺⍎⍵}¨names
+ ##.ADOC.ADOC.(BrowserPath Title ignoreCopyright ignoreHistory ignoreVersion view)←'x' 'y' 1 1 1 0
+ →T.FailsIf∨/before≡¨##.ADOC.ADOC∘{⍺⍎⍵}¨names
+ ##.ADOC.ADOC.RestoreDefaults
+ →T.PassesIf before≡##.ADOC.ADOC∘{⍺⍎⍵}¨names
+
+ ##.ADOC.ADOC.RestoreDefaults
+ R←T._OK

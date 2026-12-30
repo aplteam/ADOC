@@ -1,0 +1,25 @@
+ R←Test_Browse_92(stopFlag batchFlag);⎕TRAP;ps;filename;html;ref
+⍝ `Browse` can process classes that implement interfaces, with and without a base class
+ R←T._Failed
+ ⎕TRAP←(999 'C' '. ⍝ Deliberate error')(0 'N')
+ ##.ADOC.ADOC.RestoreDefaults
+
+ #.⎕SHADOW'Temp'
+ 'Temp'#.⎕NS''
+
+ #.Temp.⎕FIX':Interface IGoo' '∇r←Do x' '∇' ':EndInterface'
+ #.Temp.⎕FIX':Class Foo' '∇r←Hi' ':Access Public Shared' 'r←1' '∇' ':EndClass'
+ #.Temp.⎕FIX':Class A : ,IGoo' '∇r←DoIt x' ':Implements Method IGoo.Do' '⍝ Comment' 'r←x' '∇' ':EndClass'
+ #.Temp.⎕FIX':Class B : Foo,IGoo' '∇r←DoIt x' ':Implements Method IGoo.Do' '⍝ Comment' 'r←x' '∇' ':EndClass'
+ ps←##.ADOC.ADOC.CreateBrowseDefaults
+ ps.view←0
+ :For ref :In #.Temp.(A B)
+     filename←ps ##.ADOC.ADOC.Browse ref
+     html←⊃⎕NGET filename
+     FilesAndDirs.DeleteFile filename
+     →T.PassesIf∨/'id="ch0001:DoIt"'⍷html
+ :EndFor
+ →T.PassesIf∨/'id="ch0001:Hi"'⍷html                 ⍝ B inherits from Foo
+
+ ##.ADOC.ADOC.RestoreDefaults
+ R←T._OK

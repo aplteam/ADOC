@@ -1,0 +1,17 @@
+ R←Test_Info_10(stopFlag batchFlag);⎕TRAP;info
+⍝ `Info` lists functions, operators and variables of a namespace
+ R←T._Failed
+ ⎕TRAP←(999 'C' '. ⍝ Deliberate error')(0 'N')
+ ##.ADOC.ADOC.RestoreDefaults
+
+ #.⎕SHADOW'Temp'
+ 'Temp'#.⎕NS''
+
+ {}#.Temp.⎕FX'r←Go' 'r←1'
+ {}#.Temp.⎕FX'r←(f Op)y' 'r←f y'
+ #.Temp.var←1 2 3
+ info←(⎕UCS 13)(≠⊆⊢)##.ADOC.ADOC.Info #.Temp
+ →T.PassesIf info≡'*** Temp (Namespace) ***' 'Functions:' '  Go' 'Operators:' '  Op' 'Variables:' '  var'
+
+ ##.ADOC.ADOC.RestoreDefaults
+ R←T._OK

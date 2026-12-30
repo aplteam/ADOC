@@ -4,7 +4,7 @@
  ⎕TRAP←(999 'C' '. ⍝ Deliberate error')(0 'N')
 
  :If batchFlag
-     R←∆NoBatchTest
+     R←T._NoBatchTest
  :Else
      1 CommTools.Pause'This test needs the user - please check the top part for proper markup!'
      ##.ADOC.ADOC.RestoreDefaults

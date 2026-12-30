@@ -1,4 +1,4 @@
  Demo_BrowseMultiple
- ⎕←'⍝ The following is equivalent to:  ]ADoc #.OS #.FilesAndDirs '
+ ⎕←'⍝ The following is equivalent to:  ]ADoc #.ADOC.MarkAPL #.ADOC.FilesAndDirs'
  ⎕←'⍝ Note that the sequence of classes is preserved'
- ##.ADOC.Browse #.OS #.FilesAndDirs
+ ##.ADOC.ADOC.Browse ##.MarkAPL ##.FilesAndDirs

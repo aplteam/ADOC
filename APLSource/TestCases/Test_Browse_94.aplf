@@ -1,0 +1,19 @@
+ R←Test_Browse_94(stopFlag batchFlag);⎕TRAP;ps;filename
+⍝ Without a right argument `Browse` returns the file it created last
+ R←T._Failed
+ ⎕TRAP←(999 'C' '. ⍝ Deliberate error')(0 'N')
+ ##.ADOC.ADOC.RestoreDefaults
+
+ #.⎕SHADOW'Temp'
+ 'Temp'#.⎕NS''
+
+ #.Temp.⎕FIX':Class Foo' '∇r←Hi' ':Access Public Shared' 'r←1' '∇' ':EndClass'
+ ps←##.ADOC.ADOC.CreateBrowseDefaults
+ ps.view←0
+ filename←ps ##.ADOC.ADOC.Browse #.Temp.Foo
+ →T.PassesIf filename≡ps ##.ADOC.ADOC.Browse ⍬
+ FilesAndDirs.DeleteFile filename
+ →T.PassesIf 11={11::11 ⋄ 0⊣⍵ ##.ADOC.ADOC.Browse ⍬}ps       ⍝ The file does not exist anymore
+
+ ##.ADOC.ADOC.RestoreDefaults
+ R←T._OK

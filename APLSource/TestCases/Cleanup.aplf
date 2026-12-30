@@ -1,6 +1,6 @@
  Cleanup
  ##.ADOC.ADOC.RestoreDefaults
- ##.ADOC.Inherit←Globals.saveInherit
+ ##.ADOC.ADOC.Inherit←Globals.saveInherit
  ⎕EX'Globals'
  ⎕WX←∆WX
  {}2401⌶∆ObjSyntax  ⍝ Restore original settings for exposed root properties

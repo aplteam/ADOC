@@ -1,0 +1,24 @@
+ R←Test_Instance_06(stopFlag batchFlag);⎕TRAP;my;filename;html
+⍝ The methods of an instance can be called one by one to compile a document
+ R←T._Failed
+ ⎕TRAP←(999 'C' '. ⍝ Deliberate error')(0 'N')
+ ##.ADOC.ADOC.RestoreDefaults
+
+ #.⎕SHADOW'Temp'
+ 'Temp'#.⎕NS''
+
+ #.Temp.⎕FIX':Class Foo' '∇r←Hi' ':Access Public Shared' 'r←1' '∇' ':EndClass'
+ filename←(FilesAndDirs.GetTempFilename2''),'.html'
+ my←⎕NEW ##.ADOC.ADOC
+ my.(FullDocName Title)←filename 'My Main Header'
+ my.Analyze #.Temp.Foo
+ my.CreateHtml ⍬
+ my.FinaliseHtml ⍬
+ my.SaveHtml2File filename
+ html←⊃⎕NGET filename
+ FilesAndDirs.DeleteFile filename
+ →T.PassesIf∨/'My Main Header'⍷html
+ →T.PassesIf∨/'id="ch0001:Hi"'⍷html
+
+ ##.ADOC.ADOC.RestoreDefaults
+ R←T._OK

@@ -1,0 +1,19 @@
+ R←Test_Browse_93(stopFlag batchFlag);⎕TRAP;ps;filename;html
+⍝ A nested result of `Version` contributes name, version and date but no build number
+ R←T._Failed
+ ⎕TRAP←(999 'C' '. ⍝ Deliberate error')(0 'N')
+ ##.ADOC.ADOC.RestoreDefaults
+
+ #.⎕SHADOW'Temp'
+ 'Temp'#.⎕NS''
+
+ #.Temp.⎕FIX':Class Foo' '∇r←Version' ':Access Public Shared' 'r←''Foo'' ''1.2.3+45'' ''2020-01-02''' '∇' ':EndClass'
+ ps←##.ADOC.ADOC.CreateBrowseDefaults
+ ps.view←0
+ filename←ps ##.ADOC.ADOC.Browse #.Temp.Foo
+ html←⊃⎕NGET filename
+ FilesAndDirs.DeleteFile filename
+ →T.PassesIf∨/'Foo Version 1.2.3 from 2020-01-02'⍷html
+
+ ##.ADOC.ADOC.RestoreDefaults
+ R←T._OK

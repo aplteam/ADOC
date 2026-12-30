@@ -1,0 +1,21 @@
+ R←Test_Instance_07(stopFlag batchFlag);⎕TRAP;my;filename;html
+⍝ A subclass of `ADOC` living elsewhere can provide its own style sheet
+ R←T._Failed
+ ⎕TRAP←(999 'C' '. ⍝ Deliberate error')(0 'N')
+ ##.ADOC.ADOC.RestoreDefaults
+
+ #.⎕SHADOW'Temp'
+ 'Temp'#.⎕NS''
+
+ #.Temp.⎕FIX':Class Foo' '∇r←Hi' ':Access Public Shared' 'r←1' '∇' ':EndClass'
+ #.Temp.⎕FIX(':Class Styled : ',⍕##.ADOC.ADOC)'∇r←GetScreenCss' ':Access Public Shared' 'r←,⊂''p {color:red;}''' '∇' ':EndClass'
+ filename←(FilesAndDirs.GetTempFilename2''),'.html'
+ my←⎕NEW #.Temp.Styled
+ my.FullDocName←filename
+ {}my.Make #.Temp.Foo
+ html←⊃⎕NGET filename
+ FilesAndDirs.DeleteFile filename
+ →T.PassesIf∨/'p {color:red;}'⍷html
+
+ ##.ADOC.ADOC.RestoreDefaults
+ R←T._OK

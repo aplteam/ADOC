@@ -1,0 +1,23 @@
+ R←Test_Browse_96(stopFlag batchFlag);⎕TRAP;ps;filename;html;start
+⍝ A big variable in an ordinary namespace does not slow down `Browse`
+ R←T._Failed
+ ⎕TRAP←(999 'C' '. ⍝ Deliberate error')(0 'N')
+ ##.ADOC.ADOC.RestoreDefaults
+
+ #.⎕SHADOW'Temp'
+ 'Temp'#.⎕NS''
+
+ {}#.Temp.⎕FX'r←Go' '⍝ Comment' 'r←1'
+ #.Temp.Big←⍳500000
+ ps←##.ADOC.ADOC.CreateBrowseDefaults
+ ps.view←0
+ start←2⊃⎕AI
+ filename←ps ##.ADOC.ADOC.Browse #.Temp
+ →T.PassesIf 5000>(2⊃⎕AI)-start
+ html←⊃⎕NGET filename
+ FilesAndDirs.DeleteFile filename
+ →T.PassesIf∨/'id="ch0001:Go"'⍷html
+ →T.PassesIf 0=#.⎕NC'ADOC_Temp'
+
+ ##.ADOC.ADOC.RestoreDefaults
+ R←T._OK

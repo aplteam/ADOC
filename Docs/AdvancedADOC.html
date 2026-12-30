@@ -22,7 +22,7 @@ html{line-height:1.15;-ms-text-size-adjust:100%;-webkit-text-size-adjust:100%;}b
 <p>For this to work <code>ADOC</code> must already to be loaded into <code>⎕SE</code>. This will only be the case if the <code>]ADoc</code> user command has been executed. Calling <code>]ADoc -???</code> is sufficient to achieve this.</p>
 <div class="leanpub_A">
 <h3>Making sure that ADOC is loaded into <code>⎕SE</code> early</h3>
-<p>If you want to make sure that <code>ADOC</code> is always already in <code>⎕SE</code> when an instance of Dyalog is started, then you have to add a line to <code>setup.dyalog</code> in the MyUCMDs folder, or add <code>setup.dylog</code> to the folder.</p>
+<p>If you want to make sure that <code>ADOC</code> is always already in <code>⎕SE</code> when an instance of Dyalog is started, then you have to add a line to <code>setup.dyalog</code> in the MyUCMDs folder, or add <code>setup.dyalog</code> to the folder.</p>
 <p>See <a href="https://aplwiki.com/wiki/Dyalog_User_Commands" class="external_link" title="Link to an article on the APL wiki">About User Commands</a> for details.</p>
 </div>
 
@@ -80,12 +80,12 @@ html{line-height:1.15;-ms-text-size-adjust:100%;-webkit-text-size-adjust:100%;}b
 <p>You <strong>can</strong> take full control by creating an instance of <code>ADOC</code>, setting parameters and then calling certain methods. However, this is a rather complex task, and normally there is no need to do this.</p>
 <p>Let's look at an example.</p>
 <pre><code>My←⎕NEW ⎕SE.ADOC
-My.(FullDocName Caption)←'test.htm' 'My Main Header'
+My.(FullDocName Title)←'test.htm' 'My Main Header'
 My.Analyze scriptname       ⍝ Writes to the "Meta" property
-My.CreateHtml ⍬             ⍝ Writes to the "HTML property
+My.CreateHtml ⍬             ⍝ Writes to the "HTML" property
 My.FinaliseHtml ⍬           ⍝ Add header+footer+prepare the final HTML
-My.SaveHtml2File filename   ⍝ Write the HTML code to the disk</code></pre>
-<p>After calling <code>Analyze</code> you can view the result by accessing the read-only property <code>Meta</code>. You can also create the HMTL code by calling <code>CreateHtml</code> and then manipulate the <code>HTML</code> property that holds this code.</p>
+My.SaveHtml2File 'test.htm' ⍝ Write the HTML code to the disk</code></pre>
+<p>After calling <code>Analyze</code> you can view the result by accessing the read-only property <code>Meta</code>. You can also create the HTML code by calling <code>CreateHtml</code> and then manipulate the <code>HTML</code> property that holds this code.</p>
 <p>Author: Kai Jaeger</p>
 <p>Homepage: <a href="https://github.com/aplteam/ADOC" class="external_link">https://github.com/aplteam/ADOC</a></p>
 </body>

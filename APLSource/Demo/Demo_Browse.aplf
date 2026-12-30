@@ -1,3 +1,3 @@
  Demo_Browse
- ⎕←'⍝ The following is equivalent to:  ]ADoc #.FilesAndDirs'
- ##.ADOC.Browse #.FilesAndDirs
+ ⎕←'⍝ The following is equivalent to:  ]ADoc #.ADOC.FilesAndDirs'
+ ##.ADOC.ADOC.Browse ##.FilesAndDirs

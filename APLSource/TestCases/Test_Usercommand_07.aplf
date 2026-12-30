@@ -4,7 +4,7 @@
  ⎕TRAP←(999 'C' '. ⍝ Deliberate error')(0 'N')
 
  :If batchFlag
-     R←∆NoBatchTest
+     R←T._NoBatchTest
  :Else
      1 CommTools.Pause'This test needs you!' 'ADOC will show itself in the default browser with the title "APL is great!"'
      ⎕SE.UCMD'ADoc #.ADOC.ADOC.ADOC -title="APL is great!"'

@@ -14,7 +14,7 @@ Calling `]ADoc -???` is sufficient to achieve this.
 
 A> ### Making sure that ADOC is loaded into `⎕SE` early
 A>
-A> If you want to make sure that `ADOC` is always already in `⎕SE` when an instance of Dyalog is started, then you have to add a line to `setup.dyalog` in the MyUCMDs folder, or add `setup.dylog` to the folder.
+A> If you want to make sure that `ADOC` is always already in `⎕SE` when an instance of Dyalog is started, then you have to add a line to `setup.dyalog` in the MyUCMDs folder, or add `setup.dyalog` to the folder.
 A>
 A> See [About User Commands](https://aplwiki.com/wiki/Dyalog_User_Commands "Link to an article on the APL wiki") for details.
 
@@ -78,14 +78,14 @@ Let's look at an example.
 
 ~~~
 My←⎕NEW ⎕SE.ADOC
-My.(FullDocName Caption)←'test.htm' 'My Main Header'
+My.(FullDocName Title)←'test.htm' 'My Main Header'
 My.Analyze scriptname       ⍝ Writes to the "Meta" property
-My.CreateHtml ⍬             ⍝ Writes to the "HTML property
+My.CreateHtml ⍬             ⍝ Writes to the "HTML" property
 My.FinaliseHtml ⍬           ⍝ Add header+footer+prepare the final HTML
-My.SaveHtml2File filename   ⍝ Write the HTML code to the disk
+My.SaveHtml2File 'test.htm' ⍝ Write the HTML code to the disk
 ~~~
 
-After calling `Analyze` you can view the result by accessing the read-only property `Meta`. You can also create the HMTL code by calling `CreateHtml` and then manipulate the `HTML` property that holds this code.
+After calling `Analyze` you can view the result by accessing the read-only property `Meta`. You can also create the HTML code by calling `CreateHtml` and then manipulate the `HTML` property that holds this code.
 
 Author: Kai Jaeger
 

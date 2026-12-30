@@ -1,0 +1,32 @@
+ R←Test_Browse_90(stopFlag batchFlag);⎕TRAP;pkg;ps;filename;html;ref
+⍝ The caption of a Tatin package that is a namespace is the name of the package
+ R←T._Failed
+ ⎕TRAP←(999 'C' '. ⍝ Deliberate error')(0 'N')
+ ##.ADOC.ADOC.RestoreDefaults
+
+ #.⎕SHADOW'Temp'
+ 'Temp'#.⎕NS''
+
+ '_tatin.grp_Foo_1_2_3'#.Temp.⎕NS''
+ pkg←#.Temp._tatin.grp_Foo_1_2_3
+ 'TatinVars'pkg.⎕NS''
+ pkg.TatinVars.CONFIG←'{api: "API", group: "grp", name: "Foo", version: "1.2.3"}'
+ 'API'pkg.⎕NS''
+ 'Other'pkg.⎕NS''
+ {}pkg.⎕FX'r←Go' 'r←1'
+ {}pkg.API.⎕FX'r←Go' 'r←1'
+ {}pkg.Other.⎕FX'r←Go' 'r←1'
+ ps←##.ADOC.ADOC.CreateBrowseDefaults
+ ps.view←0
+ :For ref :In pkg pkg.API
+     filename←ps ##.ADOC.ADOC.Browse ref
+     html←⊃⎕NGET filename
+     FilesAndDirs.DeleteFile filename
+     →T.PassesIf∨/'Foo (Namespace)'⍷html
+     →T.FailsIf∨/'grp_Foo_1_2_3 (Namespace)'⍷html
+     →T.PassesIf'*** Foo (Namespace) ***'{⍺≡(≢⍺)↑⍵}##.ADOC.ADOC.Info ref
+ :EndFor
+ →T.PassesIf'*** Other (Namespace) ***'{⍺≡(≢⍺)↑⍵}##.ADOC.ADOC.Info pkg.Other   ⍝ Neither the package nor its API
+
+ ##.ADOC.ADOC.RestoreDefaults
+ R←T._OK

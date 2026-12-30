@@ -8,11 +8,13 @@
 *.apli linguist-language=apl
 *.dws linguist-language=apl
 *.dyapp linguist-language=apl
+*.apla linguist-language=apl
+*.dyalog linguist-language=apl
 
-Dist/ linguist-vendored=true
-CSS/ linguist-vendored=true
-Docs/ linguist-vendored=true
-Testcases/ linguist-vendored=true
+Dist/** linguist-vendored=true
+CSS/** linguist-vendored=true
+Docs/** linguist-vendored=true
+Testcases/** linguist-vendored=true
 *.js linguist-vendored=true
-*.html/ linguist-vendored=true
-*.iss/ linguist-vendored=true
+*.html linguist-vendored=true
+*.iss linguist-vendored=true

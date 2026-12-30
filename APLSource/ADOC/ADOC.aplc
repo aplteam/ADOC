@@ -147,7 +147,7 @@
 ⍝       ]ADoc #.MakeHelpers                            ⍝ Works too
 ⍝ ```
 ⍝
-⍝ The caption always becomes `<group>_<name>_<major_minor_patch> (Namespace)` in these cases.
+⍝ The caption is the name of the package in all these cases, here `MakeHelpers (Namespace)`.
 ⍝ ### Reserved names
 ⍝ Since version 3.0 `ADOC` looks for a number of fixed names. If a function or a variable
 ⍝ with such a name is found, the contents of the variable or the result of that function is used.\\
@@ -207,13 +207,47 @@
      ⍝ In such cases we cannot provide a version number, so we return an empty char vector
           v←''
       :EndIf
-      r←'ADOC'v'2026-07-19'
+      r←'ADOC'v'2026-09-12'
       ⍝Done
     ∇
 
     ∇ History
-      :Access Public Shared
-      ⍝ * 8.1.0 ⋄ 2026-07-19
+      :Access Public Shared 
+      ⍝ * 8.1.0 ⋄ 2026-09-13
+      ⍝   * New layout
+      ⍝     * New screen style sheet, using the colours and fonts of MarkAPL's "Classic" style
+      ⍝     * The table of contents is a sidebar that stays visible while scrolling. With more than one
+      ⍝       script, in windows narrower than 1000 pixels and in browsers without support for the CSS
+      ⍝       selector `:has()` it is shown as a box at the top instead
+      ⍝     * The "Reference" part is clearly separated from the leading comments
+      ⍝     * Code blocks are no longer displayed in red
+      ⍝   * `History` is now collapsible and collapsed by default; it is expanded when printed
+      ⍝   * The caption of a Tatin package that is a namespace is now the name of the package, as in
+      ⍝     "FilesAndDirs (Namespace)"
+      ⍝   * `Info` (and therefore `-summary`) now lists the variables of a namespace, too
+      ⍝   * Ordinary namespaces are processed much faster if they contain large variables
+      ⍝   * Bug fixes
+      ⍝     * User command
+      ⍝       * `-filename=` had no effect
+      ⍝       * Without an argument `]ADoc` now processes the namespace it was called from, as documented
+      ⍝       * Mixing Tatin packages and other objects in one call crashed
+      ⍝       * Quotes in `-title=` caused a SYNTAX ERROR
+      ⍝     * `Browse` and `Info` crashed on
+      ⍝       * classes that implement an interface, with or without a base class
+      ⍝       * classes without any members of their own that inherit from another class
+      ⍝       * fields initialised with a back-tick
+      ⍝     * `Browse` with an empty right argument displays the last document again, as documented
+      ⍝     * `Browse` ignored the parameter `Filename`
+      ⍝     * Classes that include an ordinary namespace crashed `Browse` and `Info`
+      ⍝     * The date returned by `Version` was dropped
+      ⍝     * Methods with `:Access Shared` but without `Public` are private, but were reported as public
+      ⍝     * Members of namespaces embedded in a class were reported as members of the class
+      ⍝     * `BrowserPath` could not be set, and `RestoreDefaults` did not reset all shared properties
+      ⍝     * Saving an instance's document failed when the file already existed
+      ⍝     * Subclasses of `ADOC` crashed, and their `GetScreenCss` and `GetPrintCss` were ignored
+      ⍝     * `ReadAnsiFile` crashed when called without a left argument
+      ⍝     * Documents can be displayed on macOS (not tested)
+      ⍝ * 8.0.1 ⋄ 2026-07-19
       ⍝   * Packages upated (MarkAPL!)      
       ⍝ * 8.0.0 ⋄ 2026-06-23
       ⍝   * Packages updated. Newer MarkAPL means that "<>" in comments are now treated as HTML tags;
@@ -338,13 +372,20 @@
     :Field Private Shared _Toc←1
     :Field Private Shared _Inherit←1
     :Field Private Shared _IgnorePattern←''
+    :Field Private Shared _ignoreCopyright←0
+    :Field Private Shared _ignoreHistory←0
+    :Field Private Shared _ignoreVersion←0
+    :Field Private Shared _view←1
+    :Field Private Shared _LastFilename←''   ⍝ The file `Browse` created last
     :Field Private Shared CssScreen←'screen'
     :Field Private Shared CssPrint←'Print'
 
 ⍝ --------------- Properties
     :Property Title
     :Access Public Shared
-    ⍝ There is no default (empty)
+    ⍝ There is no default (empty).\\
+    ⍝ Note that this is a shared property: it applies to all instances until it is changed, or until
+    ⍝ `RestoreDefaults` is called. `Browse` ignores it: pass `Title` via a parameter space instead.
         ∇ r←get
           r←_Title
         ∇
@@ -415,9 +456,12 @@
     ⍝ This property replaced `BrowserName` which was finally removed in 6.7.0.
     :Access Public shared
         ∇ r←get
-          r←''
+          r←_BrowserPath
         ∇
         ∇ set arg
+          (∆EM←'"BrowserPath" must be a string')⎕SIGNAL 11/⍨~IsChar arg.NewValue
+          (∆EM←'"BrowserPath" must be simple')⎕SIGNAL 11/⍨~0 1∊⍨≡arg.NewValue
+          _BrowserPath←arg.NewValue
         ∇
     :EndProperty
 
@@ -510,22 +554,12 @@
 
     :Section SpecialFunctions
 
-    ⍝ Any of the following three properties might cause a VALUE ERROR when called in a certain context.
-    ⍝ It happens when `Initial_HTML` was not executed and the property is therefore not available.
-    ⍝ We do not really need anything here but those 3 properties, so we make them default to 0.
-    ⍝ That's a bit messy, yes, but far easier than any "correct" approach. If this starts to hurt
-    ⍝ we need to call `Initial_HTML` instead, and clean up the mess, but I doubt that will ever happen.
-
     :Property ignoreCopyright
     :Access Public Shared
-    ⍝ Defaults to 1: If there is a niladic function `Copyright` (public shared) the result is processed,
-    ⍝ otherwise ignore that function, if there is any.
+    ⍝ Defaults to 0: If there is a niladic function `Copyright` (public shared) the result is processed.
+    ⍝ With a 1 it is treated like any other function.
         ∇ r←get
-          :If 2=⎕NC'_ignoreCopyright'
-              r←_ignoreCopyright
-          :Else
-              r←0
-          :EndIf
+          r←_ignoreCopyright
         ∇
         ∇ set arg
           (∆EM←'"ignoreCopyright" Must be a Boolean')⎕SIGNAL 11/⍨~arg.NewValue∊0 1
@@ -535,14 +569,10 @@
 
     :Property ignoreHistory
     :Access Public Shared
-    ⍝ Defaults to 1: If there is a niladic function `History` (public shared) the result is processed,
-    ⍝ otherwise ignore that function, if there is any.
+    ⍝ Defaults to 0: If there is a niladic function `History` (public shared) the result is processed.
+    ⍝ With a 1 it is treated like any other function.
         ∇ r←get
-          :If 2=⎕NC'_ignoreHistory'
-              r←_ignoreHistory
-          :Else
-              r←0
-          :EndIf
+          r←_ignoreHistory
         ∇
         ∇ set arg
           (∆EM←'"ignoreHistory" must be a Boolean')⎕SIGNAL 11/⍨~arg.NewValue∊0 1
@@ -552,14 +582,10 @@
 
     :Property ignoreVersion
     :Access Public Shared
-    ⍝ Defaults to 1: If there is a niladic function `Version` (public shared), the result is processed,
-    ⍝ otherwise ignore that function, if there is any.
+    ⍝ Defaults to 0: If there is a niladic function `Version` (public shared), the result is processed.
+    ⍝ With a 1 it is treated like any other function.
         ∇ r←get
-          :If 2=⎕NC'_ignoreVersion'
-              r←_ignoreVersion
-          :Else
-              r←0
-          :EndIf
+          r←_ignoreVersion
         ∇
         ∇ set arg
           (∆EM←'"ignoreVersion" must be a Boolean')⎕SIGNAL 11/⍨~arg.NewValue∊0 1
@@ -625,16 +651,11 @@
       _htmlFinalised←0
       _WithRunningNumbers←¯1
       _Creator←⎕AN
-      _BrowserPath←''
       _OutputType←'Web'
       _IncludeCss←1
       _CssPath←''
       _SubTitles←''
-      _ignoreCopyright←0
-      _ignoreVersion←0
-      _ignoreHistory←0
       _embeddedClassesFlag←0
-      _view←1
       ⍝
       _embeddedClassNames←'' ⍝ Not a parameter but must be reset anyway
       ⎕DF⍕⎕THIS
@@ -643,8 +664,11 @@
 ⍝----------------------------------------------------
     ∇ RestoreDefaults
       :Access Public Shared
-    ⍝ Restore default values for all fields and properties.
+    ⍝ Restore default values for all shared fields and properties.
+      nl←⎕UCS 13 10
       _BrowserPath←''
+      _Title←''
+      _ignoreCopyright←_ignoreHistory←_ignoreVersion←0
       _Inherit←1
       _IgnorePattern←''
       _IncludeReference←1
@@ -654,20 +678,20 @@
       CssPrint←'Print'
       InLineCodePadding←5
       InLineCodeColor←'#961c1c'
-      view←1
+      _view←1
     ∇
     ∇ {filename}←SaveHtml2File filename;head;html;⎕WX
-      ⍝ Save the HTML into `filename`.
+      ⍝ Save the HTML into `filename`. An already existing file is overwritten.
       :Access public instance
       ⎕WX←1
       :If _htmlFinalised
           :If 0=≢filename←{0=≢⍵:_FULL_DOC_NAME ⋄ ⍵}filename
               11 ⎕SIGNAL⍨∆EM←'No filename specified'
           :EndIf
-          filename,←'.html'/⍨~'.'∊filename
+          filename,←'.html'/⍨0=≢3⊃⎕NPARTS filename
           ((filename='\')/filename)←'/'
           filename←↑,/1 ⎕NPARTS filename
-          (⊂_HTML)⎕NPUT filename
+          (⊂_HTML)⎕NPUT filename 1     ⍝ 1=overwrite
           _FULL_DOC_NAME←filename
       :Else
           11 ⎕SIGNAL⍨∆EM←'HTML is not yet prepared'
@@ -690,7 +714,7 @@
       :EndIf
     ∇
 
-    ∇ CreateTopOfBody dummy;html;containers;k;l;chapterNo
+    ∇ CreateTopOfBody dummy;html;containers;k;l;chapterNo;titles
     ⍝ Creates the main toc with links to all chapters and adds
     ⍝ also the main header to the top of the document.
       :Access Public Instance
@@ -711,11 +735,8 @@
               :EndFor
               html,←'div'tag'&nbsp;'
           :Else
-              :If 0=≢_SubTitles
-                  html,←'<br />','ol id="toc"'tag⊃,/'li'∘tag¨_DOCS{('a href="#',⍵,'"')tag ⍺}¨'ch'∘,¨¯4↑¨'0000'∘,¨⍕¨⍳≢_DOCS
-              :Else
-                  html,←{'<br />','ol id="toc"'tag⊃,/'li'∘tag¨⍵{('a href="#',⍵,'"')tag ⍺}¨'ch'∘,¨¯4↑¨'0000'∘,¨⍕¨⍳≢⍵}','(≠⊆⊢)_SubTitles
-              :EndIf
+              titles←_DOCS{0=≢⍵:⍺ ⋄ ⍵}¨GetSubTitles
+              html,←'<br />','ol id="toc"'tag⊃,/'li'∘tag¨titles{('a href="#',⍵,'"')tag ⍺}¨'ch'∘,¨¯4↑¨'0000'∘,¨⍕¨⍳≢titles
           :EndIf
           html←'div id="maintoc"'tag html
       :EndIf
@@ -793,17 +814,9 @@
           vs.hasContainers←∨/'Container'∘≡¨2⊃¨_META
           vs.containerCounter←1
           vs.subHeadingCounter←1     ⍝ In case of containers
-          :If 0=≢_SubTitles
-              subTitles←''
-          :Else
-              subTitles←','(≠⊆⊢)_SubTitles
-          :EndIf
+          subTitles←GetSubTitles
           :For chapterNo :In ⍳≢_META
-              :If 0=≢subTitles
-                  vs.subTitle←''
-              :Else
-                  vs.subTitle←chapterNo⊃subTitles
-              :EndIf
+              vs.subTitle←chapterNo⊃subTitles
               vs←vs CreateUpperPartOfHTML_Page chapterNo
               :If _IncludeReference
                   vs.(firstIncludes firstConstructor firstDestructor firstProperty firstField firstInterface)←1
@@ -811,8 +824,8 @@
                   vs.methodType←''                     ⍝ Will become either "Instance" or "Shared"
                   vs.publicStuff←SortPublicStuff vs.publicStuff
                   vs←vs LoopOverPublicStuff chapterNo
-                  _DOCS,←⊂vs.formattedScriptName
               :EndIf
+              _DOCS,←⊂vs.formattedScriptName
               vs.Body←'div class="content"'tag vs.Body
               _HTML,←⊂vs.Body
           :EndFor
@@ -858,18 +871,18 @@
               addExt←{'.css'≡¯4↑⎕C ⍵:⍵ ⋄ ⍵,'.css'}
               :If _IncludeCss
                   :If 0=≢path
-                      screenStyles←'style type="text/css" media="screen"'tag(≢nl)↓∊nl∘,¨GetScreenCss
-                      printStyles←'style type="text/css" media="print"'tag(≢nl)↓∊nl∘,¨GetPrintCss
+                      screenStyles←'style type="text/css" media="screen"'tag(≢nl)↓∊nl∘,¨(↑↑⎕CLASS ⎕THIS).GetScreenCss
+                      printStyles←'style type="text/css" media="print"'tag(≢nl)↓∊nl∘,¨(↑↑⎕CLASS ⎕THIS).GetPrintCss
                   :Else
                       :Trap 22
                           screenStyles←'style type="text/css" media="screen"'tag(≢nl)↓∊nl∘,¨ReadAnsiFile path,addExt CssScreen
                       :Else
-                          screenStyles←'style type="text/css" media="screen"'tag(≢nl)↓∊nl∘,¨GetScreenCss
+                          screenStyles←'style type="text/css" media="screen"'tag(≢nl)↓∊nl∘,¨(↑↑⎕CLASS ⎕THIS).GetScreenCss
                       :EndTrap
                       :Trap 22
                           printStyles←'style type="text/css" media="print"'tag(≢nl)↓∊nl∘,¨ReadAnsiFile path,addExt CssPrint
                       :Else
-                          printStyles←'style type="text/css" media="print"'tag(≢nl)↓∊nl∘,¨GetPrintCss
+                          printStyles←'style type="text/css" media="print"'tag(≢nl)↓∊nl∘,¨(↑↑⎕CLASS ⎕THIS).GetPrintCss
                       :EndTrap
                   :EndIf
                   head,←screenStyles,printStyles
@@ -892,7 +905,7 @@
       :EndIf
     ∇
 
-    ∇ {filename}←{x}Browse scriptRef;PathToExe;browserPath;bool;allowed;Note;⎕TRAP
+    ∇ {filename}←{x}Browse scriptRef;bool;allowed;_Filename;⎕TRAP
          ⍝ This is the main method when ADOC is used without creating an instance and the documentation
          ⍝ is supposed to be beautified and displayed in a browser.\\
          ⍝ By default, the default browser is used to display the result. The exception is that when
@@ -906,10 +919,14 @@
          ⍝ * Title
          ⍝ * IgnorePattern
          ⍝ * Inherit
+         ⍝ * IncludeReference
+         ⍝ * Toc
+         ⍝ * Filename: where to save the HTML; defaults to a temporary file. An existing file is overwritten
          ⍝ * embeddedClassesFlag
          ⍝ * ignoreCopyright
          ⍝ * ignoreHistory
-         ⍝ * ignoreVersion\\
+         ⍝ * ignoreVersion
+         ⍝ * view\\
          ⍝ Note that specifying a parameter via a parameter space does
          ⍝ **not** save the value permanently.\\
          ⍝ The right argument can be a single ref pointing to a class, an interface or a
@@ -918,8 +935,7 @@
          ⍝ Prior to version 6.0 of ADOC it could also be the name of a function; this is
          ⍝ not supported any more.\\
          ⍝ ## Reference to a script
-         ⍝ If `scriptRef` is empty, the previously created HTML is displayed.\\
-         ⍝ Note that in this case the HTML remains untouched. Therefore it can still be used for other purposes.\\
+         ⍝ If `scriptRef` is empty, the file created by the previous call of `Browse` is displayed again.\\
          ⍝ You can pass the name of one or more embedded classes --- classes locally defined
          ⍝ within a class script; see `ADOC` itself as an example --- or embedded namespaces.
          ⍝ You get then a document which contains only these embedded
@@ -928,31 +944,26 @@
          ⍝ script is specified in the right argument.
       :Access Public shared
       ⎕TRAP←(999 'E' '∆EM ⎕signal 11')((0 1000)'N')
-      filename←''
-      _Title←''
+      filename←_Filename←_Title←''
       Init_HTML
       :If 0<⎕NC'x'
-          :If 9=⎕NC'x' ⍝ is it a parameter space?
-              allowed←CreateBrowseDefaults.∆List[;1]
-              :If 0∊bool←(x.⎕NL-2)∊allowed
-                  11 ⎕SIGNAL⍨∆EM←'Invalid: ',⊃{⍺,',',⍵}/(~bool)⌿x.⎕NL-2
-              :EndIf
-              bool←(x.⎕NL-2)∊allowed~⊂'RefToUnicodeFile'
-              x.⎕EX(~bool)⌿x.⎕NL 2      ⍝ "RefToUnicodeFile" is deprecated
-          :AndIf 0≠≢x.⎕NL 2 9
-              ⎕SHADOW¨'_',¨x.⎕NL-2     ⍝ Keep them local - we don't want to overwrite the real fields/props
-              ⍎¨GetVarsFrom x
-          :Else
-              (∆EM←'This syntax is retired; set "embeddedClassesFlag" in a parameter space instead')⎕SIGNAL 11
+          (∆EM←'This syntax is retired; set "embeddedClassesFlag" in a parameter space instead')⎕SIGNAL 11/⍨9≠⎕NC'x'
+          allowed←CreateBrowseDefaults.∆List[;1]
+          :If 0∊bool←(x.⎕NL-2 9)∊allowed
+              11 ⎕SIGNAL⍨∆EM←'Invalid: ',⊃{⍺,',',⍵}/(~bool)⌿x.⎕NL-2 9
+          :EndIf
+          :If 0≠≢x.⎕NL-2 9
+              ⎕SHADOW¨'_',¨x.⎕NL-2 9       ⍝ Keep them local - we don't want to overwrite the real fields/props
+              ⍎¨{'_',⍵,'←x.',⍵}¨x.⎕NL-2 9
           :EndIf
       :EndIf
      
       :If 0=≢scriptRef
-          :If _htmlFinalised
-              tempFilename←GetTempFileName
-          :Else
+          :If 0=≢_LastFilename
+          :OrIf ~⎕NEXISTS _LastFilename
               11 ⎕SIGNAL⍨∆EM←'I''m afraid, there is no HTML ready for being displayed'
           :EndIf
+          filename←_LastFilename
       :Else
           'Right argument must be a reference pointing to a class, namespace or interface'⎕SIGNAL 11/⍨~∧/(|⎕NC¨⊂∘⍕¨scriptRef)∊9.1 9.4 9.5
      
@@ -965,17 +976,21 @@
                   ⎕←'Nothing found'
               :Else
                   FinaliseHtml ⍬
-                  _Filename←(¯4↓P.FilesAndDirs.GetTempFilename2''),'.html'
-                  SaveHtml2File _Filename
+                  :If 0=≢_Filename
+                      filename←(¯4↓P.FilesAndDirs.GetTempFilename2''),'.html'
+                      SaveHtml2File filename
+                  :Else
+                      filename←SaveHtml2File _Filename
+                  :EndIf
+                  _LastFilename←filename
               :EndIf
-              filename←_Filename
           :EndIf
       :EndIf
       :If 0≠≢filename
       :AndIf view
           View filename
       :EndIf
-      _embeddedClassName←''
+      _embeddedClassNames←''
     ∇
 
     ∇ r←{verbose}Info scriptName;data;my;nl;keywords
@@ -1015,6 +1030,10 @@
               r,←nl,'Operators:'
               r,←⊃,/nl,¨'  '∘,¨((1+verbose)⊃'name' 'syntax')Get bool/buffer
           :EndIf
+      :EndIf
+      :If 0≠≢buffer←data/⍨'Variable'∘≡¨Get data
+          r,←nl,'Variables:'
+          r,←⊃,/nl,¨'  '∘,¨'name'Get buffer
       :EndIf
     ∇
 
@@ -1070,14 +1089,17 @@
 
     ∇ ProcessAsHtml(scripts filename);myDoc;key;newname
       ⍝ Process one or more scripts and write the resulting HTML to "filename"
-      ⍝ which defaults (if empty) to the name of the script without `#.` in the current directory.
+      ⍝ which defaults (if empty) to the name of the script without `#.` in the current directory. Under
+      ⍝ Windows a file dialog box allows the user to change that default.
       :Access Public shared
       (∆EM←'Please pass references only!')⎕SIGNAL 11/⍨{⍵≡⍕¨⍵}scripts
       :If 0=≢filename
           filename←'.html',⍨{⍵↓⍨2×'#.'≡2↑⍵}⍕scripts
-          (key newname)←FileBox''filename('Save ADOC file "',filename,'"')
-          →('OK'≢key)/0
-          filename←newname
+          :If 'Win'≡P.APLTreeUtils2.GetOperatingSystem ⍬
+              (key newname)←FileBox''filename('Save ADOC file "',filename,'"')
+              →('OK'≢key)/0
+              filename←newname
+          :EndIf
       :ElseIf '/\/'∊⍨¯1↑filename
           filename,←'.html',⍨{⍵↓⍨2×'#.'≡2↑⍵}⍕scripts
       :EndIf
@@ -1098,15 +1120,15 @@
       ps.embeddedClassesFlag←0
       ps.IgnorePattern←_IgnorePattern
       ps.Inherit←_Inherit
-      ps.ignoreCopyright←0
-      ps.ignoreHistory←0
-      ps.ignoreVersion←0
+      ps.ignoreCopyright←_ignoreCopyright
+      ps.ignoreHistory←_ignoreHistory
+      ps.ignoreVersion←_ignoreVersion
       ps.SubTitles←''
       ps.Title←_Title
       ps.Toc←_Toc
       ps.IncludeReference←_IncludeReference
       ps.Filename←''
-      ps.view←1
+      ps.view←_view
       ps.⎕FX'r←∆List;⎕IO' '⍝ List all variables and possible references in this namespace' '⎕IO←1' 'r←{⍵,[1.5]⍎¨⍵}⎕NL-2 9'
     ∇
 
@@ -1146,6 +1168,14 @@
 
 ⍝ --------------- Private
 
+    ∇ r←GetSubTitles
+    ⍝ Returns one sub title per item in `_META`. Those without a sub title get an empty vector.
+      r←(≢_META)⍴⊂''
+      :If 0≠≢_SubTitles
+          r←(≢_META)↑(','P.APLTreeUtils2.Split _SubTitles),r
+      :EndIf
+    ∇
+
     ∇ data←SortPublicStuff data;v1;v2
     ⍝ Needed because the types should be sorted together but with the introduction of namespaces
     ⍝ a dfn or an operator might be in the wrong place. We enforce a proper sequence here.
@@ -1156,21 +1186,16 @@
       :EndIf
     ∇
 
-    ∇ {ref}←ConvertOrdinaryNamespace2Scripted ref;tmpFilename;source
-      tmpFilename←P.FilesAndDirs.GetTempFilename2''
-      1 ⎕NDELETE tmpFilename
-      tmpFilename←↑,/2↑⎕NPARTS tmpFilename
-      'Create!'P.FilesAndDirs.CheckPath tmpFilename
-      :Trap 903
-          {}⎕SE.SALT.Save ref tmpFilename
-      :Else
-          11 ⎕SIGNAL⍨'Unable to convert "',(⍕ref),'"'
-      :EndTrap
-      source←⎕SE.SALT.Load tmpFilename,' -source'
-      source←(~∨/¨'⍝ === End of variables definition ==='∘⍷¨source)/source  ⍝ Injected by SALT
-      source←(~∨/¨'⍝ === End of variable definition ==='∘⍷¨source)/source  ⍝ In case Dyalog fixes the typo one day
-      #.ADOC_Temp.⎕FIX source
-      ref←⍎'#.ADOC_Temp.',↑#.ADOC_Temp.⎕NL-9
+    ∇ source←GetSourceOfOrdinaryNamespace ref;name;body
+    ⍝ Returns a script (vector of text vectors) with all traditional functions and operators in the
+    ⍝ ordinary namespace `ref`. Dfns, dops and variables are not part of it.
+      source←⊂':Namespace ',{⍵↑⍨1+-'.'⍳⍨⌽⍵}⍕ref
+      :For name :In ref.⎕NL-3.1 4.1
+          :If 0≠≢body←ref.⎕NR name      ⍝ Empty when locked
+              source,←(⊂'∇',1⊃body),(1↓body),⊂,'∇'
+          :EndIf
+      :EndFor
+      source,←⊂':EndNamespace'
     ∇
 
     ∇ vs←vs CreateUpperPartOfHTML_Page chapterNo
@@ -1225,18 +1250,18 @@
       :EndIf
     ∇
 
-    ∇ vs←ListCurly(ref vs class type);list;public
-      :If 0≠≢list←' '~¨⍨↓ref.⎕NL class
-          :Trap 0 ⍝ We have no control over what happen when we execute `Public`
-              :If 3=ref.⎕NC'Public'
-                  public←scriptRef.Public
-                  list←(list∊public)/list
-              :EndIf
-          :Else
-              ⎕←'*** Error executing "Public"...'
-          :EndTrap
-      :AndIf 0≠≢list
+    ∇ vs←ListCurly(ref vs class type);list
+      list←ref.⎕NL-class
+      list←RemoveIgnored(list∊vs.public)/list
+      :If 0≠≢list
           vs.publishedStuff,←(⊂ref type)BuildPublishMatrix¨list
+      :EndIf
+    ∇
+
+    ∇ names←RemoveIgnored names
+    ⍝ Removes everything from `names` that starts with `IgnorePattern`.
+      :If 0≠≢IgnorePattern
+          names←(~(⊂,IgnorePattern)≡¨(≢IgnorePattern)↑¨names)/names
       :EndIf
     ∇
 
@@ -1247,7 +1272,8 @@
       :If 0≠≢whatsPublic
       :AndIf 0≠≢list←' '~¨⍨↓scriptRef.⎕NL 2
       :AndIf 0≠≢list←(list∊whatsPublic)/list
-          r←LoopOverVars scriptRef(list~⊂'ADOC_Doc')
+      :AndIf 0≠≢list←RemoveIgnored('adoc_doc'∘≢¨⎕C list)/list
+          r←LoopOverVars scriptRef list
       :EndIf
     ∇
 
@@ -1330,7 +1356,7 @@
           :Case 'Operator'
               vs←vs CreateHTML_ForOperator thisStuff chapterNo
           :Case 'Interface Method'                                                ⍝ implemented ones!
-              vs←vs CreateHTML_ForInterFace data
+              vs←vs CreateHTML_ForInterface thisStuff chapterNo
           :EndSelect
       :EndFor
     ∇
@@ -1339,7 +1365,7 @@
       Body←''
       firstInterfaceMethod←vs.firstInterfaceMethod
       :If firstInterfaceMethod
-          Body,←({(MakeBookmark ⍵),('h4 id="',GetChapterNo,':','implementedinterfacemethods"')tag ⍵}('Implemented Interface Method',(1<+/'Method'∘≡¨Get vs.publicStuff)/'s'))
+          Body,←({(MakeBookmark ⍵),('h4 id="',GetChapterNo,':','implementedinterfacemethods"')tag ⍵}('Implemented Interface Method',(1<+/'Interface Method'∘≡¨Get vs.publicStuff)/'s'))
           methodType←GetSingle data
           Body,←PrepareSubLinks vs.publicStuff methodType vs.formattedScriptName
           firstInterfaceMethod←0
@@ -1451,7 +1477,7 @@
           Body,←PolishComments('comments'GetSingle data)0 0 chapterNo
       :EndIf
       :If 0≠≢'syntax'GetSingle data
-          Body,←'p class="aplcode"'tag'Initialised with: ',MarkupInlineAPL_Code{'`',⍵,'`'}P.APLTreeUtils2.DMB'syntax'GetSingle data
+          Body,←'p class="aplcode"'tag'Initialised with: ','<span class="aplinlinecode">','</span>',⍨ReplaceHtmlSpecialChars P.APLTreeUtils2.DMB'syntax'GetSingle data
       :EndIf
       vs.Body,←Body
       vs.firstField←firstField
@@ -1674,7 +1700,7 @@
 
     ∇ r←PolishMore data
          ⍝ Make the "more" data ready for use - if any
-      r←⊃,/{('<p>',⍵,'</p>'),nl}¨data
+      r←⊃,/{('<p>',(ReplaceHtmlSpecialChars ⍵),'</p>'),nl}¨data
     ∇
 
     ∇ r←ProcessHtag r;bm;level
@@ -1756,6 +1782,11 @@
           :Else
               :Return
           :EndIf
+          :If type≡'Method'
+          :AndIf ~vs.isInterface
+          :AndIf ~∨/∨/¨'public' 'webmethod'⍷¨⊂buffer     ⍝ The default is "Private"
+              :Return
+          :EndIf
           keywords←({(1 ⎕C 1↑⍵),⎕C 1↓⍵}¨{' 'P.APLTreeUtils2.Split ⍵↓⍨⍵⍳' '}buffer)~'Public' 'Instance' 'Shared'
           :If (⊂'private')∊⎕C keywords
               :Return
@@ -1799,33 +1830,27 @@
       header←HandleHistoryInHeader ref header
     ∇
 
-    ∇ r←HandleVersionInHeader(ref header);txt;body;last;qdmx
+    ∇ r←HandleVersionInHeader(ref header);txt;last;qdmx
     ⍝ Handle special case: is there a function `Version`, and does it return the right stuff?
       r←header
-      :If ~ignoreVersion
+      :If ~_ignoreVersion
           txt←''
           :If (⊂'Version')∊ref.⎕NL-3 ⍝ Is there a "Version" function?
               :Trap 0 ⍝ not nice, but these calls may fail for all sorts of reasons.
                   :If 9.1≡⎕NC⊂⍕ref  ⍝ Is it an ordinary namespace?!
-                      body←ref.⎕NR'Version'
-                      txt←⍕ref.{11::'' ⋄ ,⍎⍵}'Version'
+                      txt←FormatVersion ref.{11::'' ⋄ ,⍎⍵}'Version'
                   :Else
-                      txt←⍕ref.Version
+                      txt←FormatVersion ref.Version
                   :EndIf
               :Else
                   qdmx←⎕DMX
                   ⎕←'Processing the "Version" function crashed (',qdmx.EM,')'
               :EndTrap
           :ElseIf (⊂'Version')∊ref.⎕NL-2 ⍝ Is there a "Version" variable?
-              txt←⍕ref.Version
+              txt←FormatVersion ref.Version
           :EndIf
           :If 0≠≢txt
-              :If 2>|≡txt
-                  txt←⊆{'+'∊⍵:⍵↑⍨¯1+⍵⍳'+' ⋄ ⍵}txt
-              :Else
-                  txt←{'Version ',({'+'∊⍵:⍵↑⍨¯1+⍵⍳'+' ⋄ ⍵}⍺),' from ',⍵}/(3=≢txt)↓txt
-              :EndIf
-              txt←('' '' '## Version'),txt
+              txt←'' '' '## Version'txt
               :If 0=≢r
                   r←,⊂'Txt'txt
               :Else
@@ -1835,21 +1860,42 @@
           :EndIf
       :EndIf
     ∇
-    ∇ r←HandleCopyRightInHeader(ref header);txt;body
+
+      AsListOfLines←{
+      ⍝ ⍵ is text: a simple vector, a simple matrix or a nested array. Returns a (possibly empty) vector of vectors.
+          0=≢∊⍵:''
+          1<|≡⍵:,¨,⍵
+          2=⍴⍴⍵:↓⍵
+          ,⊂,⍵
+      }
+
+      FormatVersion←{
+      ⍝ ⍵ is either a simple array or (version date) or (name version date).
+      ⍝ Returns a simple text vector without any build number.
+          DropBuildNo←{⍵↑⍨¯1+⍵⍳'+'}
+          version←⍵
+          2>|≡version:DropBuildNo,⍕version
+          ~2 3∊⍨≢version:DropBuildNo,⍕version
+          (name number date)←⍕¨¯3↑(⊂''),version
+          number←DropBuildNo number
+          0=≢number:name                       ⍝ No version number available
+          P.APLTreeUtils2.DMB name,' Version ',number,(0≠≢date)/' from ',date
+      }
+
+    ∇ r←HandleCopyRightInHeader(ref header);txt;qdmx
     ⍝ Handle special case: is there a function `Copyright`, and does it return the right stuff?
       r←header
       :If ~_ignoreCopyright
           txt←''
           :If (⊂'Copyright')∊ref.⎕NL-3 ⍝ Is there a "Copyright" function?
-              txt←''
-              :If 9.1≡⎕NC⊂⍕ref  ⍝ Is it an ordinary namespace?!
-                  body←ref.⎕NR'Copyright'
-                  txt←ref.{11::'' ⋄ ,⍎⍵}'Copyright'
+              :Trap 0 ⍝ not nice, but these calls may fail for all sorts of reasons.
+                  txt←AsListOfLines ref.⍎'Copyright'
               :Else
-                  txt←{0 1∊⍨≡⍵:,⊂⍵ ⋄ 2=⍴⍴⍵:↓⍵ ⋄ ⍵},ref.Copyright
-              :EndIf
+                  qdmx←⎕DMX
+                  ⎕←'Processing the "Copyright" function crashed (',qdmx.EM,')'
+              :EndTrap
           :ElseIf (⊂'Copyright')∊ref.⎕NL-2 ⍝ Is there a "Copyright" variable?
-              txt←ref.Copyright
+              txt←AsListOfLines ref.Copyright
           :EndIf
           :If 0≠≢txt
               txt←('' '' '## Copyright'),,/txt
@@ -1873,8 +1919,7 @@
                   :If 0≠≢txt←P.APLTreeUtils2.DLB 1↓ref.⎕NR'History'
                   :AndIf 0≠≢txt←1↓¨('⍝'=↑¨txt)/txt
                       txt←(⌊/+/∧\' '=⊃txt)↓¨txt
-                  :Else
-                      source←⎕SRC ref
+                  :ElseIf 0≠≢source←{16::'' ⋄ ⎕SRC ⍵}ref    ⍝ An ordinary namespace has no source
                       buffer←'^\s*''.+''' '^\s*⍝.*$' '^\s*∇\s*History\b'⎕R(,¨'&' '&' '∇∇')⍠('Greedy' 0)⊣source
                       :If 0<+/bool←∨/¨'∇∇'∘⍷¨buffer
                           buffer←(bool⍳1)↓buffer
@@ -1903,7 +1948,7 @@
                   txt←{'<pre>',⍵,'</pre>'}¨↓⎕FMT txt
               :EndIf
               txt←{2=≡⍵:⍵ ⋄ ↓⍵}txt
-              txt←('' '' '## History'),txt
+              txt←('' '' '<details>' '<summary>' '' '## History' '' '</summary>' ''),txt,'' '</details>'   ⍝ Collapsed by default
               :If 0=≢r
                   r←,⊂'Txt'txt
               :Else
@@ -1916,7 +1961,7 @@
 
     ∇ r←AnalyzeProperty(noOf source masked);buffer;bool;result;remarks;keywords;name
       r←⍬
-      :If ∨/bool←∨/¨':access public'∘⍷¨P.APLTreeUtils2.DMB¨masked
+      :If ∨/{(':access '≡8↑⍵)∧∨/' public'⍷⍵}¨P.APLTreeUtils2.DMB¨masked
           result←⊂'type' 'Property'
           (buffer remarks)←SplitAtLamp source
           (name keywords)←{((≢⍵)⊃⍵)(¯1↓⍵)}' 'P.APLTreeUtils2.Split P.APLTreeUtils2.DMB buffer
@@ -1944,7 +1989,8 @@
       r←⍬
       :If ∨/' public '⍷↑masked
           buffer←' 'P.APLTreeUtils2.Split P.APLTreeUtils2.DMB 1⊃source
-          type←⊃('Instance' 'Shared')[1+'shared'≡⎕C 3⊃buffer]
+          bool←∧\(⎕C buffer)∊':field' 'public' 'instance' 'shared' 'readonly'
+          type←⊃('Instance' 'Shared')[1+(⊂'shared')∊⎕C bool/buffer]
           :If ∨/'⍝'∊¨(1⊃source)/⍨bool←~MaskText 1⊃source
               (buffer remarks)←(1⊃source){((⍵-1)↑⍺)({⍵↓⍨+/∧\' '=⍵}⍵↓⍺)}'⍝'⍳⍨bool\bool/1⊃source
               remarks←{2=≡⍵:⍵ ⋄ ⊂⍵}remarks
@@ -1965,7 +2011,32 @@
       :EndIf
     ∇
 
-    ∇ {r}←{embeddedClassNames}Analyze_ scriptRef;vs;buffer;bool;tmpFilename;source;A;name
+    ∇ name←GetCaption ref;own;root;cfg
+    ⍝ Returns the name under which `ref` is presented to the user. That's the name of the class, interface or
+    ⍝ namespace, except when `ref` is a namespace that is either a Tatin package or the API of a Tatin package:
+    ⍝ then it's the name of the package.
+      name←own←{⍵↑⍨1+-'.'⍳⍨⌽⍵}{⍵↓⍨2×'#.'≡2↑⍵}⍕ref
+      :If 9.1=|⎕NC⊂⍕ref
+          :For root :In ref ref.##
+              :If IsTatinPackage root
+                  cfg←(⎕JSON⍠('Dialect' 'JSON5'))root.TatinVars.CONFIG
+                  :If ref≡root
+                  :OrIf own≡cfg.api
+                      name←cfg.name
+                  :EndIf
+                  :Leave
+              :EndIf
+          :EndFor
+      :EndIf
+    ∇
+
+    ∇ r←IsTatinPackage ref
+    ⍝ Returns 1 if `ref` is the namespace Tatin has loaded a package into.
+      r←0<ref.⎕NC'TatinVars.CONFIG'
+      r∧←'_tatin'≡{⍵↑⍨1+-'.'⍳⍨⌽⍵}⍕ref.##
+    ∇
+
+    ∇ {r}←{embeddedClassNames}Analyze_ scriptRef;vs;buffer;bool;A;name
       ⍝ Analyzes a particular script and appends the result to the _META array.
       ⍝ If the left argument is specified, only that (or these) embedded class(es) gets analyzed.
       ⍝ Returns either an empty vector or a vector of character vectors with the name(s) of any embedded classes.
@@ -1974,18 +2045,12 @@
       vs←⎕NS''
       vs.publishedStuff←vs.inheritsFrom←''
       vs.devisorMeta←⍬
-      vs.formattedScriptName←{⍵↑⍨1+-'.'⍳⍨⌽⍵}{⍵↓⍨2×'#.'≡2↑⍵}⍕scriptRef
+      vs.formattedScriptName←GetCaption scriptRef
       :Trap 16
           vs.origSource←{⍵↓⍨+/∧/' '=⍵}¨⎕SRC scriptRef
       :Else
           :If 9.1=⎕NC⊂⍕scriptRef
-              #.⎕SHADOW¨'ADOC_Temp' 'ADOC_Source'
-              'ADOC_Temp'#.⎕NS''
-              '#.ADOC_Source'scriptRef.⎕NS↓scriptRef.⎕NL 2 3 4
-              #.ADOC_Source.⎕EX #.ADOC_Source.⎕NL 3.6 3.9 7.9   ⍝ Delete external stuff, otherwise SALT will crash (Bug <01706>)
-              scriptRef←ConvertOrdinaryNamespace2Scripted #.ADOC_Source
-              vs.origSource←{⍵↓⍨+/∧/' '=⍵}¨⎕SRC scriptRef
-              vs.origSource/⍨←1,~∧\'⍝'=↑¨1↓vs.origSource    ⍝ Get rid of any leading comments as they are not meaningful in this context
+              vs.origSource←GetSourceOfOrdinaryNamespace scriptRef
           :Else
               (∆EM←'Invalid right argument')⎕SIGNAL 11
           :EndIf
@@ -2006,7 +2071,7 @@
       :ElseIf 0≠≢vs.inheritsFrom←GetBase vs.origSource scriptRef
           (∆EM←'Unknown devisor: ',⍕vs.inheritsFrom)⎕SIGNAL 11/⍨9∨.≠⎕NC⊃vs.inheritsFrom
           Analyze_∘⍎¨vs.inheritsFrom
-          vs.devisorMeta←_META[(⍴vs.inheritsFrom){1+⍵-⌽⍳⍺}⍴_META]
+          vs.devisorMeta←(-≢vs.inheritsFrom)↑_META
           _META←(-≢vs.devisorMeta)↓_META
       :EndIf
       :If 0<+/bool←':include'∘≡¨⎕C(≢':include')↑¨A.DLB¨vs.origSource
@@ -2032,7 +2097,7 @@
       :If vs.isNamespace←':NAMESPACE '{⍺≡(≢⍺)↑⍵}1 ⎕C A.DLB 1⊃vs.origSource
           vs←GetPublicDefinitionFrom_NS scriptRef vs
           :If 0<≢name←FindADOC scriptRef
-              vs.origSource←vs.origSource[1],('⍝ '∘,¨scriptRef⍎name),1↓vs.origSource
+              vs.origSource←vs.origSource[1],('⍝ '∘,¨AsListOfLines scriptRef⍎name),1↓vs.origSource
               vs.origSource←((name,'←'){⍺∘≢¨(≢⍺)⍴¨⍵}vs.origSource)/vs.origSource
           :EndIf
       :EndIf
@@ -2099,7 +2164,7 @@
                       buffer,←{0=≢⍵:'' ⋄ ⊂⍵}AnalyzeProperty(noOf,noOf↑¨vs.(origSource maskedSource))
                   :Case ':class' ⍝ embedded class? Not of any interest to a user of a class
                       noOf←≢':endclass'{⍵↑⍨1++/∧\((≢⍺)↑[2]⊃⍵)∨.≠⍺}vs.maskedSource
-                  :Case ':endnamespace' ⍝ embedded namespace? Not of any interest to a user of a class
+                  :Case ':namespace' ⍝ embedded namespace? Not of any interest to a user of a class
                       noOf←≢':endnamespace'{⍵↑⍨1++/∧\((≢⍺)↑[2]⊃⍵)∨.≠⍺}vs.maskedSource
                   :EndSelect
               :Else
@@ -2198,9 +2263,6 @@
                   :If types∊⍨⊂'Interface Method'
                       vs.topLinks⍪←'implementedinterfacemethods'(('a href="#',GetChapterNo,':implementedinterfacemethods"')tag'Implemented Interface(s)')
                   :EndIf
-                  :If types∊⍨⊂'Destructor'
-                      vs.topLinks,←⊂'a href="#',GetChapterNo,':dtor"'tag'Destructor'
-                  :EndIf
               :EndIf
           :EndIf
       :EndIf
@@ -2215,14 +2277,15 @@
     ⍝ **all** functions, operators and variables are considered public.\\
       :If ':NAMESPACE '{⍺≡(≢⍺)↑⍵}1 ⎕C P.APLTreeUtils2.DLB 1⊃vs.origSource
           :If 0=scriptRef.⎕NC'Public'
-              vs.public←' '~¨⍨↓scriptRef.⎕NL 3.1 4.1 2
+              vs.public←scriptRef.⎕NL-2 3.1 3.2 4.1 4.2
           :Else
               :Trap 0 ⍝ Executing `Public` means we have no control over what it is trying to achieve
-                  buff←↓⍣(↑2=⍴⍴scriptRef.⍎'Public')⊣scriptRef.⍎'Public'
+                  buff←AsListOfLines scriptRef.⍎'Public'
+                  buff←buff~¨' '
                   vs.public←scriptRef.{0=≢⍵:⍵ ⋄ ⍵/⍨3.1 3.2 4.1 4.2 2∊⍨↑∘⎕NC¨⊂¨⍵}buff
               :Else
                   ⎕←'*** Error executing "Public"...'
-                  vs.public←' '~¨⍨↓scriptRef.⎕NL 3.1 4.1 2
+                  vs.public←scriptRef.⎕NL-2 3.1 3.2 4.1 4.2
               :EndTrap
           :EndIf
       :EndIf
@@ -2271,6 +2334,7 @@
       Get←{
       ⍝ Get all ⍺ of a series of matrices, typically 5⊃_META; See also GetSingle
           ⍺←'type'
+          0=≢⍵:⍬
           ⍺∘{2⊃⍵[⍵[;1]⍳⊂⍺;]}¨⍵
       }
 
@@ -2357,7 +2421,8 @@
     ∇ r←GetPrintCss
       :Access Public Shared
     ⍝ Returns the CSS for print purposes.\\
-    ⍝ Override this method in a subclass to apply custom styling.
+    ⍝ Override this method in a subclass to apply custom styling to the documents created by instances
+    ⍝ of that subclass.
       r←''
       r,←⊂'html {font-family: "Verdana", "Arial"; font-size:9pt; margin:0; padding:0 6pt;}'
       r,←⊂'html * {text-decoration: none;}'
@@ -2402,72 +2467,91 @@
       r,←⊂'tr:nth-child(even) {background: #f3f3f3}'
       r,←⊂'th, td {padding: 4px 6px; border: 1px solid silver;}'
       r,←⊂'table {border-collapse: collapse; margin: 15px;}'
+      r,←⊂'details::details-content {content-visibility: visible;}'
+      r,←⊂'summary {list-style: none;}'
+      r,←⊂'summary > div.h_tag, summary > div.h_tag > a, summary h1, summary h2, summary h3 {display: inline;}'
     ∇
 
     ∇ r←GetScreenCss
       :Access Public Shared
     ⍝ Return the CSS for screen purposes.\\
-    ⍝ Override this method in a subclass to apply custom styling.
+    ⍝ Override this method in a subclass to apply custom styling to the documents created by instances
+    ⍝ of that subclass.
       r←''
-      r,←⊂'html {font-family: "DejaVu Sans","Noto Sans","Lucida Sans Unicode", Sans-Serif; background-color: #fffeea; font-size: medium; margin:0; padding:0; color:#4b4b4b;}'
-      r,←⊂'body {max-width:920px; margin-left: auto; margin-right: auto;}'
-      r,←⊂'div.sublinks{margin: 1em; }'
-      r,←⊂'div.header h2, h3 {margin-top: 10px; margin-bottom: 0;}'
-      r,←⊂'h2 {margin-top: 5px; margin-bottom: 0;}'
-      r,←⊂'h3 {margin-top: 5px; margin-bottom: 0;}'
-      r,←⊂'h4 {margin-top: 20px; margin-bottom: 0; padding-top:0;}'
-      r,←⊂'h5 {margin-top: 0  ; margin-bottom: 0; padding-top:0;}'
-      r,←⊂'h6 {margin-top: 5px; margin-bottom: -5px; padding-top:0;}'
-      r,←⊂'p {margin: 8px; font-size: medium; line-height: 1.2;}'
-      r,←⊂'p.aplname {font-family: "APL385 Unicode"; font-size: small; }'
-      r,←⊂'div.goto {float: right; margin:0; padding:0 0 0 1em; }'
-      r,←⊂'span.aplinlinecode, span.aplinlinecode a {font-family: "APL385 Unicode"; font-size: medium; color: ',InLineCodeColor,'; padding-left:',(⍕InLineCodePadding),'px;padding-right:',(⍕InLineCodePadding),'px;}'
-      r,←⊂'text.aplinlinecode {font-family: "APL385 Unicode"; font-size: medium; color: inherent;}'
-      r,←⊂'#sep {padding-left: 4em; }'
-      r,←⊂'pre {font-family: "APL385 Unicode"; margin: 1em 0 1em 8px; font-size:medium; padding:3px; line-height: 1.2;'
-      r,←⊂'     overflow:auto; word-break:normal !important; word-wrap:normal !important; white-space: pre !important;'
-      r,←⊂'     border: 2pt dotted silver; background-color: #ebf1fa;}'
-      r,←⊂'li > pre {margin-left: 0;}'
-      r,←⊂'div.aplcode {font-family: "APL385 Unicode"; font-size: 110%; padding: 2px 0px 2px 5px; color:inherent; border: 1px solid silver; '
-      r,←⊂'     background-color:inherent; margin: 5px 0 0 10px; }'
-      r,←⊂'code {font-family: "APL385 Unicode", "Courier New", Monospace; margin: 0 1px; padding: 2px 2px 2px 2px; color:inherent; font-size: 100%; display:inline; color:#950000;}'
-      r,←⊂'pre > code {padding: 0;}'
-      r,←⊂'p.small {padding:0; margin:0 0 0 2em; }'
-      r,←⊂'li > p {margin:8px 0;}'
-      r,←⊂'h1, h2, h3, h4, h5, h6 {color:#97721b; margin-left: 10px; }'
-      r,←⊂'h6 {font-size: 100%;}'
-      r,←⊂'h1{Background-Color: #dedede; text-align: center; padding: 10px 0; margin: 5px 0; font-Size: 150%; border: 1px solid black; }'
-      r,←⊂'h2 {font-Size: 140%;}'
-      r,←⊂'h3 {font-size: 130%;  padding-top: 0em;}'
-      r,←⊂'h4 {font-size: 120%;  padding-top: 0em;}'
-      r,←⊂'h5 {font-size: 110%;  padding-top: 0em;}'
-      r,←⊂'h5.aplname {font-family: "APL385 Unicode"; font-size: 120%; padding: 0.5em 5px 0 5px; margin: 0.5em 0 0 0; }'
-      r,←⊂'h1#topmost {Background-Color: #dedede; text-align: center; padding: 5px 0; margin: 0 0; font-Size: 160%; border: 2px solid black; }'
-      r,←⊂'ol#toc {font-size: small; line-height: 1.3; }'
-      r,←⊂'#toc {font-size: small; line-height: 1.3; margin-left:1em; margin-bottom:1em;}'
-      r,←⊂'toc > a::before {content:"";}'
-      r,←⊂'toc > a {text-decoration:underline}'
-      r,←⊂'#footer {text-align: center; font-size: small; color:inherent; }'
-      r,←⊂'#maintoc {width: 40em; border: 1px solid black; margin: 1em;font-size: small; line-height: 1.15; }'
-      r,←⊂'#maintoc > div {margin-left:1.5em; margin-top:5px;}'
-      r,←⊂'#maintoc ol {margin:0 0 1em 0; }'
-      r,←⊂'#maintoc h1 {font-size:medium; background-color:transparent; border:0; color:inherent; width: 13em; margin: 0; text-align: left;}'
-      r,←⊂'#maintoc div.subtoc {margin-left:3em;}'
-      r,←⊂'ul, ol {padding-left: 20px ; margin: 10px 0; }'
-      r,←⊂'li { margin-bottom:0.5em; margin-left:1em; line-height:1.1;}'
-      r,←⊂'div.toctab {font-size: small; line-height: 1.4em; border: 1px solid silver; float:right; margin: 0.5em 0 0.5em 0.5em; padding:0.75em; '
-      r,←⊂'           background-color:white; line-height:1.6; }'
-      r,←⊂'div.level2 {padding-left: 0em;}'
-      r,←⊂'div.level3 {padding-left: 1em;}'
-      r,←⊂'div.level4 {padding-left: 2.5em;}'
-      r,←⊂'div.level5 {padding-left: 3em;}'
-      r,←⊂'div.level6 {padding-left: 3.56em;}'
-      r,←⊂'thead > tr:nth-child(odd) {background: #dedede;}'
-      r,←⊂'tbody > tr:nth-child(odd)  {background: #eaeaea;}'
-      r,←⊂'tbody > tr:nth-child(even) {background: #f5f5f5;}'
-      r,←⊂'th, td {padding: 4px 6px; border: 1px solid silver; vertical-align: top;}'
-      r,←⊂'table {border-collapse: collapse; margin: 1em 1.8em 0.5em 1.8em; background-color:grey;}'
-      r,←⊂'a.autoheader_anchor {text-decoration:none;}'
+      r,←⊂'html {font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, Garamond, "Times New Roman", serif; background-color: #f8f4ea; color: #2e2a24; font-size: 17px; line-height: 1.55; margin: 0; padding: 0;}'
+      r,←⊂'body {margin: 0; padding: 44px 48px 40px 48px;}'
+      r,←⊂'body:has(div.toctab):not(:has(> div.content ~ div.content)) {padding-left: 338px;}'
+      r,←⊂'div.content, #footer, #maintoc, h1#topmost {max-width: 780px; margin-left: auto; margin-right: auto;}'
+      r,←⊂'a {color: inherit; text-decoration: none;}'
+      r,←⊂'a[href] {color: #8b2635; text-decoration: underline; text-decoration-color: #c99aa0; text-underline-offset: 2px;}'
+      r,←⊂'a[href]:hover {color: #a83544; text-decoration-color: #a83544;}'
+      r,←⊂'a.autoheader_anchor, a.autoheader_anchor:hover {color: inherit; text-decoration: none;}'
+      r,←⊂'h1, h2, h3, h4, h5, h6 {font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif; color: #402a20; font-weight: 700; line-height: 1.25;}'
+      r,←⊂'h1, h2, h3 {font-variant: small-caps; letter-spacing: 0.02em;}'
+      r,←⊂'h1#topmost {font-size: 2.4em; text-align: center; letter-spacing: 0.04em; margin-top: 0; margin-bottom: 0.6em; padding: 0 0 0.25em 0; border-bottom: 3px double #b08d57;}'
+      r,←⊂'#maintoc {box-sizing: border-box; margin-top: 1em; margin-bottom: 2.5em; padding: 14px 22px; background: #f2ead8; border: 1px solid #cdbb95; font-size: 16px; line-height: 1.45;}'
+      r,←⊂'#maintoc h1 {max-width: none; font-size: 1.3em; text-align: left; margin: 0 0 0.4em 0; padding: 0; border: 0;}'
+      r,←⊂'#maintoc ol {margin: 0; padding-left: 1.5em;}'
+      r,←⊂'#maintoc div {margin: 0.2em 0;}'
+      r,←⊂'#maintoc div.subtoc {margin-left: 1.5em;}'
+      r,←⊂'div.content h1[id^="ch"] {font-size: 46px; text-align: center; letter-spacing: 0.04em; margin: 0 0 10px 0; padding: 0 0 12px 0; border-bottom: 3px double #b08d57;}'
+      r,←⊂'div.content > div.header:first-of-type > div.toctab + div.h_tag h2 {font-size: 22px; font-style: italic; font-variant: normal; font-weight: 400; letter-spacing: 0; color: #4a4235; text-align: center; margin: 0 0 8px 0; padding: 0; border: 0;}'
+      r,←⊂'div.toctab {float: none; box-sizing: border-box; margin: 0.5em 0 1.5em 0; padding: 14px 20px; background: #f2ead8; border: 1px solid #cdbb95; font-size: 15px; line-height: 1.35;}'
+      r,←⊂'body:has(div.toctab):not(:has(> div.content ~ div.content)) div.toctab {position: fixed; top: 0; left: 0; bottom: 0; width: 290px; overflow: auto; margin: 0; padding: 36px 22px 36px 28px; border: 0; border-right: 1px solid #cdbb95;}'
+      r,←⊂'div.toctab div {margin: 0 0 8px 0;}'
+      r,←⊂'div.toctab a {text-decoration: none;}'
+      r,←⊂'div.toctab a:hover {text-decoration: underline;}'
+      r,←⊂'div.toctab div.level1, div.toctab div.level2 {font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; font-variant: small-caps; font-weight: 700; font-size: 16px; margin-top: 16px; padding: 10px 0 0 0; border-top: 1px solid #cdbb95;}'
+      r,←⊂'div.toctab:has(div.level1) div.level2 {font-family: inherit; font-variant: normal; font-weight: 400; font-size: 15px; margin-top: 0; padding-top: 0; border-top: 0;}'
+      r,←⊂'div.toctab div.level1:first-of-type, div.toctab div.level2:first-of-type {margin-top: 0; padding-top: 0; border-top: 0;}'
+      r,←⊂'div.toctab div.level1 a, div.toctab div.level2 a {color: #402a20;}'
+      r,←⊂'div.toctab:has(div.level1) div.level2 a {color: #8b2635;}'
+      r,←⊂'div.toctab div.level3 {padding-left: 0;}'
+      r,←⊂'div.toctab:has(div.level1) div.level3 {padding-left: 14px; font-size: 14px; margin-bottom: 5px;}'
+      r,←⊂'div.toctab div.level4, div.toctab div.level5, div.toctab div.level6 {padding-left: 14px; font-size: 14px; margin-bottom: 5px;}'
+      r,←⊂'div.toctab div.level5, div.toctab div.level6 {padding-left: 28px;}'
+      r,←⊂'div.toctab div.level4 a, div.toctab div.level5 a, div.toctab div.level6 a {color: #6a5a48;}'
+      r,←⊂'div.toctab code {font-size: 0.9em; color: inherit; background: none; border: 0; padding: 0;}'
+      r,←⊂'div.header h1, div.header h2 {font-size: 1.55em; margin: 1.8em 0 0.5em 0; padding: 0 0 0.15em 0; border-bottom: 1px solid #cdbb95;}'
+      r,←⊂'div.header h3 {font-size: 1.3em; margin: 1.5em 0 0.35em 0;}'
+      r,←⊂'div.header h4 {font-size: 1.08em; margin: 1.1em 0 0.3em 0;}'
+      r,←⊂'div.header h5, div.header h6 {font-size: 1em; color: #6a5a48; margin: 1em 0 0.25em 0;}'
+      r,←⊂'details > summary {cursor: pointer; font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif; font-size: 1.55em; color: #b08d57; margin: 1.8em 0 0.5em 0; padding: 0 0 0.15em 0; border-bottom: 1px solid #cdbb95;}'
+      r,←⊂'details > summary > div.h_tag, details > summary > div.h_tag > a, div.header details > summary h1, div.header details > summary h2, div.header details > summary h3 {display: inline; font-size: 1em; margin: 0; padding: 0; border: 0;}'
+      r,←⊂'p {margin: 0 0 0.7em 0;}'
+      r,←⊂'ul, ol {margin: 0.3em 0 0.9em 0; padding-left: 1.5em;}'
+      r,←⊂'li {line-height: 1.45; margin: 0 0 0.3em 0;}'
+      r,←⊂'li > ul, li > ol {margin: 0.25em 0 0 0;}'
+      r,←⊂'li > p {margin: 0.4em 0;}'
+      r,←⊂'dt {font-weight: 700; margin-top: 0.75em;}'
+      r,←⊂'blockquote {margin: 1em 0 1em 0.5em; padding: 0.1em 1em; border-left: 3px solid #b08d57; color: #4a4235;}'
+      r,←⊂'img {max-width: 100%;}'
+      r,←⊂'code {font-family: "APL385 Unicode", "APL386 Unicode", monospace; font-weight: 400; font-variant: normal; color: #8a2b1b; background: #efe7d3; border: 1px solid #e0d4b6; border-radius: 2px; font-size: 88%; padding: 0.05em 0.35em;}'
+      r,←⊂'h1 code, h2 code, h3 code, h4 code {background: none; border: 0; padding: 0; color: inherit; font-size: 0.9em;}'
+      r,←⊂'pre {font-family: "APL385 Unicode", "APL386 Unicode", monospace; font-size: 15px; line-height: 1.35; color: #3a352c; background: #f2ead8; border: 1px solid #d8caa8; border-left: 4px solid #b08d57; box-shadow: inset 0 0 0.5em rgba(176, 141, 87, 0.12); padding: 8px 14px; margin: 0.6em 0 1em 0; white-space: pre; overflow: auto;}'
+      r,←⊂'pre > code {background: none; border: 0; padding: 0; color: inherit; font-size: 100%;}'
+      r,←⊂'table {border-collapse: collapse; margin: 1em 0; border: 1px solid #b08d57;}'
+      r,←⊂'th, td {padding: 0.28em 0.7em; vertical-align: top; border-left: 1px solid #cdbb95;}'
+      r,←⊂'th {background: #e7dcbf; color: #402a20;}'
+      r,←⊂'tbody tr:nth-child(even) {background: #f3ecdb;}'
+      r,←⊂'h3[id$="_tocref"] {font-size: 1.9em; text-align: center; margin: 2.4em 0 0.6em 0; padding: 0 0 0.2em 0; border-bottom: 3px double #b08d57;}'
+      r,←⊂'h4[id^="ch"] {font-size: 1.3em; font-variant: small-caps; letter-spacing: 0.02em; margin: 1.6em 0 0.4em 0; padding: 0 0 0.1em 0; border-bottom: 1px solid #cdbb95;}'
+      r,←⊂'div.sublinks {margin: 0.3em 0 0.8em 0; font-family: "APL385 Unicode", "APL386 Unicode", monospace; font-size: 15px;}'
+      r,←⊂'ol.sublinks {columns: 3; column-gap: 24px; margin: 0; padding-left: 2em;}'
+      r,←⊂'ol.sublinks li {break-inside: avoid; margin: 0 0 2px 0;}'
+      r,←⊂'div.goto {float: right; font-size: 13px; font-variant: small-caps; color: #6a5a48; margin: 18px 0 0 12px;}'
+      r,←⊂'div.goto a {color: #6a5a48; text-decoration: none;}'
+      r,←⊂'h5.aplname {font-family: "APL385 Unicode", "APL386 Unicode", monospace; font-weight: 400; font-size: 19px; color: #402a20; margin: 1.2em 0 0.15em 0; padding: 0;}'
+      r,←⊂'div.aplcode {font-size: 15px; color: #6a5a48; margin: 0.15em 0 0.6em 0;}'
+      r,←⊂'div.aplcode code {font-size: 15px; padding: 0.1em 0.5em;}'
+      r,←⊂'p.small {font-size: 14px; font-style: italic; color: #6a5a48; margin: 0 0 0.4em 0;}'
+      r,←⊂'p.aplcode {font-size: 15px; color: #6a5a48; margin: 0.2em 0 0.8em 0;}'
+      r,←⊂'span.aplinlinecode, span.aplinlinecode a {font-family: "APL385 Unicode", "APL386 Unicode", monospace; color: ',InLineCodeColor,'; background: #efe7d3; border: 1px solid #e0d4b6; padding: 0.05em ',(⍕InLineCodePadding),'px;}'
+      r,←⊂'#footer {margin-top: 1.5em; padding-top: 0.8em; border-top: 1px solid #cdbb95; font-size: 14px; color: #6a5a48; text-align: center;}'
+      r,←⊂'@media (max-width: 1000px) {'
+      r,←⊂'body, body:has(div.toctab):not(:has(> div.content ~ div.content)) {padding-left: 20px; padding-right: 20px;}'
+      r,←⊂'body:has(div.toctab):not(:has(> div.content ~ div.content)) div.toctab {position: static; width: auto; overflow: visible; margin: 0.5em 0 1.5em 0; padding: 14px 20px; border: 1px solid #cdbb95;}'
+      r,←⊂,'}'
     ∇
 
     ∇ script←scriptName MakeScriptFromNamespace name;list;ref
@@ -2476,9 +2560,13 @@
       ⍝ The function returns the code for `name`.
       :Access Public Shared
       :If ⍬≡⍴scriptName
-          ref←scriptName
+          :For ref :In scriptName scriptName.##    ⍝ "##.Foo" is relative to the script, "Foo" lives next to it
+              :If 9=ref.⎕NC⍕name
+                  :Leave
+              :EndIf
+          :EndFor
           :Trap 6 16
-              script←ref.##.{⎕SRC⍎⍵}name
+              script←ref.{⎕SRC⍎⍵}name
               :Return
           :EndTrap
       :Else
@@ -2499,7 +2587,7 @@
       :ElseIf ref.{0::0 ⋄ `⊣⎕SRC⍎⍵}⍕name
           . ⍝ ???
       :Else
-          :With ⍎(⍕ref),'.',⍕name
+          :With ref⍎⍕name
               :If 0≠≢⎕NL 3
                   list←⎕NL-3
                   script←,¨⊃,/{⎕IO←1 ⋄ ⎕ML←3 ⋄ {⍵{3.2=⎕NC⊂⍺:⍵ ⋄ (''('∇',1⊃⍵)),(1↓⍵),'∇' '  '}⎕NR ⍵}⍵}¨list
@@ -2542,19 +2630,24 @@
           :Select P.APLTreeUtils2.GetOperatingSystem ⍬
           :Case 'Win'
               'wsh'⎕WC'OLEClient' 'WScript.Shell'
+              ((filename='/')/filename)←'\'
               :If 0=≢_BrowserPath
-                  {}wsh.Run filename
+                  {}wsh.Run'"',filename,'"'
               :Else
-                  {}wsh.Run('"',(_BrowserPath~'"'),'" ',EncodeBlanksForNix filename)
+                  {}wsh.Run('"',(_BrowserPath~'"'),'" "',filename,'"')
               :EndIf
           :Case 'Lin'
               :If 0=≢_BrowserPath
-                  {}⎕SH'xdg-open file://',filename,' &'
+                  {}⎕SH'xdg-open file://',(EncodeBlanksForNix filename),' &'
               :Else
                   {}⎕SH _BrowserPath,' file://',(EncodeBlanksForNix filename),' &'
               :EndIf
           :Case 'Mac'
-              .
+              :If 0=≢_BrowserPath
+                  {}⎕SH'open ',EncodeBlanksForNix filename
+              :Else
+                  {}⎕SH'open -a ',(EncodeBlanksForNix _BrowserPath),' ',EncodeBlanksForNix filename
+              :EndIf
           :EndSelect
       :EndIf
     ∇
@@ -2616,40 +2709,27 @@
           :Else
               r←⊂P.APLTreeUtils2.DMB buffer
           :EndIf
+      :AndIf 0≠≢r←(0≠≢¨r)/r             ⍝ In ":Class Foo : ,IGoo" there is no base class
           parent←1⊃'.'P.APLTreeUtils2.SplitPath⍕scriptRef
-          r←parent∘{'#'=1⍴⍵:⍵ ⋄ ⍺,⍵}¨r
+          r←parent∘{(1⍴⍵)∊'#⎕':⍵ ⋄ ⍺,⍵}¨r
       :EndIf
     ∇
 
-    ∇ {r}←MergeWithDevisor devisor;currentMeta;name;this;scriptName;type;nameList;i;buffer
+    ∇ MergeWithDevisor devisor;currentMeta;name;this;scriptName;nameList
+      ⍝ Adds the members of `devisor` (an item of _META) to the script analyzed last.\\
+      ⍝ Members that are re-defined are not added.\\
       ⍝ Implicit argument: _META; is also modified
       currentMeta←(≢_META)⊃_META
-      scriptName←1 1⊃devisor
-      type←1 2⊃devisor
-      r←''
-      :If 0≠≢buffer←5⊃currentMeta
-          nameList←'name'∘Get 5⊃currentMeta
-          :For i :In ⍳⍴1 5⊃devisor
-              this←i⊃1 5⊃devisor
-              name←'name'GetSingle this
-              :If (⊂name)∊nameList
-                  this←Set this'more'(⊂'Inherited from "',scriptName,'" but re-defined')
-                  (1 5 i⊃devisor)←this
-              :Else
-                  this←Set this'more'(⊂'Inherited from "',scriptName,'"')
-                  (5⊃currentMeta)←(5⊃currentMeta),⊂this
-              :EndIf
-          :EndFor
-          (5⊃currentMeta)←AnalyzeResult 5⊃currentMeta
-          ((≢_META)⊃_META)←currentMeta
-      :EndIf
-    ∇
-
-    ∇ r←GetVarsFrom spaceRef
-      :With spaceRef
-          r←{⍵(⍎⍵)}¨⎕NL-2 9
-      :EndWith
-      r←⊃¨{IsChar ⍵:'_',⍺,'←''',⍵,'''' ⋄ '_',⍺,'←',⍕⍵}/¨r
+      scriptName←1⊃devisor
+      nameList←'name'Get 5⊃currentMeta
+      :For this :In 5⊃devisor
+          name←'name'GetSingle this
+          :If ~(⊂name)∊nameList
+              (5⊃currentMeta),←⊂Set this'more'(⊂'Inherited from "',scriptName,'"')
+          :EndIf
+      :EndFor
+      (5⊃currentMeta)←AnalyzeResult 5⊃currentMeta
+      ((≢_META)⊃_META)←currentMeta
     ∇
 
       MarkupBookmarks←{
@@ -2705,31 +2785,11 @@
 
     IsChar←{⎕ml←1  ⋄ ' '=1↑0⍴∊⍵}
 
-    ∇ {append}WriteFile(filename data);fno;fullname;flag
-    ⍝ Write UTF-8 "data" to "filename".
-    ⍝ If the write operation fails it waits 0.2 seconds and then tries again. 
+    ∇ {append}WriteFile(filename data)
+    ⍝ Write UTF-8 "data" to "filename". An already existing file is overwritten, except when `append` is 1.
       :Access Public Shared
       append←{2=⎕NC ⍵:⍎⍵ ⋄ 0}'append'
-      flag←0
-      :Repeat
-          :Trap 19 22
-              fno←filename ⎕NTIE 0 17 ⍝ Open exclusively
-              filename ⎕NERASE fno
-              flag←1
-          :CaseList 19
-              ⎕DL 0.2
-          :Case 22
-              flag←1 ⍝ That's just fine
-          :Else
-              ⎕DM ⎕SIGNAL ⎕EN
-          :EndTrap
-      :Until flag
-      fno←filename ⎕NCREATE 0
-      :If 160≤⎕DR data
-          data←⎕UCS'UTF-8'⎕UCS data
-      :EndIf
-      data ⎕NAPPEND fno
-      ⎕NUNTIE fno
+      {}(⊂,data)⎕NPUT filename(1+append)
     ∇
 
     ∇ {R}←{wait}Run cmd;∆WAIT;windowStyle;wsh
@@ -2756,7 +2816,7 @@
       R←⎕NREAD No,80,Size,0
       ⎕NUNTIE No
       :If ~noSplit
-          :If 0<+/⎕UCS 13 10⍷R
+          :If ∨/(⎕UCS 13 10)⍷R
               R←P.APLTreeUtils2.Split R
           :ElseIf 0<+/R=⎕UCS 10
               R←(⎕UCS 10)P.APLTreeUtils2.Split R
@@ -2787,19 +2847,6 @@
 
       MakeBookmark←{
           '<a name="',(Space2_',_'Replace ⍵),'" />',nl
-      }
-
-      MarkupInlineAPL_Code←{
-        ⍝ Marks up anything between ` (ticks) as inline APL code for HTML,
-        ⍝ meaning that ordinary CSS is used.
-          0=+/b←'`'=w←⍵:w                           ⍝ No inline APL code? return ⍵
-          0≠2|+/b:11 ⎕SIGNAL⍨(∆EM←'Odd number of ` (ticks) found; see ',w)
-          ind←{⍵/⍳≢⍵}b
-          i1←((≢ind)⍴1 0)/ind
-          i2←((≢ind)⍴0 1)/ind
-          w[i1]←⊂'<span class="aplinlinecode">' ⍝ Opening tag
-          w[i2]←⊂'</span>'                       ⍝ Closing tags
-          ↑,/w                                   ⍝ Simplify
       }
 
       MarkupBold←{
@@ -2853,8 +2900,9 @@
       }
 
     ∇ r←P
-    ⍝ Parent. Required because it might be called from an Instance, in which case a simple ##. won't do
-      r←(↑↑⎕CLASS ⎕THIS).##
+    ⍝ Parent. Required because it might be called from an Instance, in which case a simple ##. won't do.
+    ⍝ The last class reported by `⎕CLASS` is always `ADOC` itself, even in an instance of a subclass.
+      r←(↑↑⌽⎕CLASS ⎕THIS).##
     ∇
 
     :Class Demo

@@ -8,7 +8,7 @@
  'IncludesNonExistingScript'#.TEMP.⎕CY ##.CiderConfig.HOME,'/Tests/TestData'
 
  :Trap 11
-     ##.ADOC.view←0
+     ##.ADOC.ADOC.view←0
      ##.ADOC.ADOC.Browse #.TEMP.IncludesNonExistingScript
      →T.FailsIf 1
  :Else
