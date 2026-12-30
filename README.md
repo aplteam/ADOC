@@ -5,7 +5,7 @@ That documentation can be enriched by adding Markdown to the Class, Interface or
 
 ## Requirements
 
-ADOC requires Dyalog APL 18.0 Unicode or better.
+ADOC requires Dyalog APL 18.2 Unicode or better.
 
 ## Samples
 

@@ -10,7 +10,7 @@
   license: "MIT",
   lx: "",
   maintainer: "kai@aplteam.com",
-  minimumAplVersion: "18.0",
+  minimumAplVersion: "18.2",
   ml: 1,
   name: "ADOC",
   os_lin: 1,
@@ -20,5 +20,5 @@
   source: "APLSource/ADOC",
   tags: "documentation",
   userCommandScript: "APLSource/ADOC_uc.dyalog",
-  version: "8.0.1+151",
+  version: "9.0.0+152",
 }

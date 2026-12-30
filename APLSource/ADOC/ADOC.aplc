@@ -207,13 +207,15 @@
      ⍝ In such cases we cannot provide a version number, so we return an empty char vector
           v←''
       :EndIf
-      r←'ADOC'v'2026-09-12'
+      r←'ADOC'v'2026-12-30'
       ⍝Done
     ∇
 
     ∇ History
       :Access Public Shared 
-      ⍝ * 8.1.0 ⋄ 2026-09-13
+      ⍝ * 9.0.0 ⋄ 2026-12-30
+      ⍝   * Breaking change: requires 18.2 or better
+      ⍝   * Packages updated. The newer MarkAPL shows links in headers as plain text
       ⍝   * New layout
       ⍝     * New screen style sheet, using the colours and fonts of MarkAPL's "Classic" style
       ⍝     * The table of contents is a sidebar that stays visible while scrolling. With more than one
@@ -2487,7 +2489,7 @@
       r,←⊂'a[href]:hover {color: #a83544; text-decoration-color: #a83544;}'
       r,←⊂'a.autoheader_anchor, a.autoheader_anchor:hover {color: inherit; text-decoration: none;}'
       r,←⊂'h1, h2, h3, h4, h5, h6 {font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif; color: #402a20; font-weight: 700; line-height: 1.25;}'
-      r,←⊂'h1, h2, h3 {font-variant: small-caps; letter-spacing: 0.02em;}'
+      r,←⊂'h1, h2, h3 {letter-spacing: 0.02em;}'
       r,←⊂'h1#topmost {font-size: 2.4em; text-align: center; letter-spacing: 0.04em; margin-top: 0; margin-bottom: 0.6em; padding: 0 0 0.25em 0; border-bottom: 3px double #b08d57;}'
       r,←⊂'#maintoc {box-sizing: border-box; margin-top: 1em; margin-bottom: 2.5em; padding: 14px 22px; background: #f2ead8; border: 1px solid #cdbb95; font-size: 16px; line-height: 1.45;}'
       r,←⊂'#maintoc h1 {max-width: none; font-size: 1.3em; text-align: left; margin: 0 0 0.4em 0; padding: 0; border: 0;}'
@@ -2495,14 +2497,14 @@
       r,←⊂'#maintoc div {margin: 0.2em 0;}'
       r,←⊂'#maintoc div.subtoc {margin-left: 1.5em;}'
       r,←⊂'div.content h1[id^="ch"] {font-size: 46px; text-align: center; letter-spacing: 0.04em; margin: 0 0 10px 0; padding: 0 0 12px 0; border-bottom: 3px double #b08d57;}'
-      r,←⊂'div.content > div.header:first-of-type > div.toctab + div.h_tag h2 {font-size: 22px; font-style: italic; font-variant: normal; font-weight: 400; letter-spacing: 0; color: #4a4235; text-align: center; margin: 0 0 8px 0; padding: 0; border: 0;}'
+      r,←⊂'div.content > div.header:first-of-type > div.toctab + div.h_tag h2 {font-size: 22px; font-style: italic; font-weight: 400; letter-spacing: 0; color: #4a4235; text-align: center; margin: 0 0 8px 0; padding: 0; border: 0;}'
       r,←⊂'div.toctab {float: none; box-sizing: border-box; margin: 0.5em 0 1.5em 0; padding: 14px 20px; background: #f2ead8; border: 1px solid #cdbb95; font-size: 15px; line-height: 1.35;}'
       r,←⊂'body:has(div.toctab):not(:has(> div.content ~ div.content)) div.toctab {position: fixed; top: 0; left: 0; bottom: 0; width: 290px; overflow: auto; margin: 0; padding: 36px 22px 36px 28px; border: 0; border-right: 1px solid #cdbb95;}'
       r,←⊂'div.toctab div {margin: 0 0 8px 0;}'
       r,←⊂'div.toctab a {text-decoration: none;}'
       r,←⊂'div.toctab a:hover {text-decoration: underline;}'
-      r,←⊂'div.toctab div.level1, div.toctab div.level2 {font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; font-variant: small-caps; font-weight: 700; font-size: 16px; margin-top: 16px; padding: 10px 0 0 0; border-top: 1px solid #cdbb95;}'
-      r,←⊂'div.toctab:has(div.level1) div.level2 {font-family: inherit; font-variant: normal; font-weight: 400; font-size: 15px; margin-top: 0; padding-top: 0; border-top: 0;}'
+      r,←⊂'div.toctab div.level1, div.toctab div.level2 {font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; font-weight: 700; font-size: 16px; margin-top: 16px; padding: 10px 0 0 0; border-top: 1px solid #cdbb95;}'
+      r,←⊂'div.toctab:has(div.level1) div.level2 {font-family: inherit; font-weight: 400; font-size: 15px; margin-top: 0; padding-top: 0; border-top: 0;}'
       r,←⊂'div.toctab div.level1:first-of-type, div.toctab div.level2:first-of-type {margin-top: 0; padding-top: 0; border-top: 0;}'
       r,←⊂'div.toctab div.level1 a, div.toctab div.level2 a {color: #402a20;}'
       r,←⊂'div.toctab:has(div.level1) div.level2 a {color: #8b2635;}'
@@ -2526,7 +2528,7 @@
       r,←⊂'dt {font-weight: 700; margin-top: 0.75em;}'
       r,←⊂'blockquote {margin: 1em 0 1em 0.5em; padding: 0.1em 1em; border-left: 3px solid #b08d57; color: #4a4235;}'
       r,←⊂'img {max-width: 100%;}'
-      r,←⊂'code {font-family: "APL385 Unicode", "APL386 Unicode", monospace; font-weight: 400; font-variant: normal; color: #8a2b1b; background: #efe7d3; border: 1px solid #e0d4b6; border-radius: 2px; font-size: 88%; padding: 0.05em 0.35em;}'
+      r,←⊂'code {font-family: "APL385 Unicode", "APL386 Unicode", monospace; font-weight: 400; color: #8a2b1b; background: #efe7d3; border: 1px solid #e0d4b6; border-radius: 2px; font-size: 88%; padding: 0.05em 0.35em;}'
       r,←⊂'h1 code, h2 code, h3 code, h4 code {background: none; border: 0; padding: 0; color: inherit; font-size: 0.9em;}'
       r,←⊂'pre {font-family: "APL385 Unicode", "APL386 Unicode", monospace; font-size: 15px; line-height: 1.35; color: #3a352c; background: #f2ead8; border: 1px solid #d8caa8; border-left: 4px solid #b08d57; box-shadow: inset 0 0 0.5em rgba(176, 141, 87, 0.12); padding: 8px 14px; margin: 0.6em 0 1em 0; white-space: pre; overflow: auto;}'
       r,←⊂'pre > code {background: none; border: 0; padding: 0; color: inherit; font-size: 100%;}'
@@ -2535,11 +2537,11 @@
       r,←⊂'th {background: #e7dcbf; color: #402a20;}'
       r,←⊂'tbody tr:nth-child(even) {background: #f3ecdb;}'
       r,←⊂'h3[id$="_tocref"] {font-size: 1.9em; text-align: center; margin: 2.4em 0 0.6em 0; padding: 0 0 0.2em 0; border-bottom: 3px double #b08d57;}'
-      r,←⊂'h4[id^="ch"] {font-size: 1.3em; font-variant: small-caps; letter-spacing: 0.02em; margin: 1.6em 0 0.4em 0; padding: 0 0 0.1em 0; border-bottom: 1px solid #cdbb95;}'
+      r,←⊂'h4[id^="ch"] {font-size: 1.3em; letter-spacing: 0.02em; margin: 1.6em 0 0.4em 0; padding: 0 0 0.1em 0; border-bottom: 1px solid #cdbb95;}'
       r,←⊂'div.sublinks {margin: 0.3em 0 0.8em 0; font-family: "APL385 Unicode", "APL386 Unicode", monospace; font-size: 15px;}'
       r,←⊂'ol.sublinks {columns: 3; column-gap: 24px; margin: 0; padding-left: 2em;}'
       r,←⊂'ol.sublinks li {break-inside: avoid; margin: 0 0 2px 0;}'
-      r,←⊂'div.goto {float: right; font-size: 13px; font-variant: small-caps; color: #6a5a48; margin: 18px 0 0 12px;}'
+      r,←⊂'div.goto {float: right; font-size: 13px; color: #6a5a48; margin: 18px 0 0 12px;}'
       r,←⊂'div.goto a {color: #6a5a48; text-decoration: none;}'
       r,←⊂'h5.aplname {font-family: "APL385 Unicode", "APL386 Unicode", monospace; font-weight: 400; font-size: 19px; color: #402a20; margin: 1.2em 0 0.15em 0; padding: 0;}'
       r,←⊂'div.aplcode {font-size: 15px; color: #6a5a48; margin: 0.15em 0 0.6em 0;}'
