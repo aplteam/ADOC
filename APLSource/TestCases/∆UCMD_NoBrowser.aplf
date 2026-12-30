@@ -1,0 +1,14 @@
+ r←∆UCMD_NoBrowser cmd;saved
+⍝ Executes the user command `cmd` but prevents `]ADoc` from firing up a browser (or printing "]Open ..." with Ride).
+⍝ `⎕SE.ADOC` is shared with the session, therefore `view` is restored even if `cmd` throws an error.
+ {}⎕SE.UCMD'ADoc -version'  ⍝ Makes sure that `⎕SE.ADOC` is loaded
+ saved←⎕SE.ADOC.view
+ ⎕SE.ADOC.view←0
+ :Trap 0
+     r←⎕SE.UCMD cmd
+ :Else
+     ⎕SE.ADOC.view←saved
+     ⎕DMX.EM ⎕SIGNAL ⎕DMX.EN
+ :EndTrap
+ ⎕SE.ADOC.view←saved
+⍝Done

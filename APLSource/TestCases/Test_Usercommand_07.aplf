@@ -1,15 +1,17 @@
- R←Test_Usercommand_07(stopFlag batchFlag);newdoc;buffer;flag;p;sep;⎕TRAP;filename;html;expected
-⍝ Test the ADOC user command with "browse" and -title.
+ R←Test_Usercommand_07(stopFlag batchFlag);⎕TRAP;filename;html;expected
+⍝ Test the ADOC user command with -title= and -filename=. Checks the HTML; no browser involved.
  R←T._Failed
  ⎕TRAP←(999 'C' '. ⍝ Deliberate error')(0 'N')
 
- :If batchFlag
-     R←T._NoBatchTest
- :Else
-     1 CommTools.Pause'This test needs you!' 'ADOC will show itself in the default browser with the title "APL is great!"'
-     ⎕SE.UCMD'ADoc #.ADOC.ADOC.ADOC -title="APL is great!"'
+ filename←(¯4↓FilesAndDirs.GetTempFilename2''),'.html'
+ {}∆UCMD_NoBrowser'ADoc #.ADOC.ADOC.ADOC -title="APL is great!" -filename="',filename,'"'
+ →T.PassesIf ⎕NEXISTS filename
+ html←⊃⎕NGET filename 1
+ FilesAndDirs.DeleteFile filename
+ html←1↓⊃,/(⎕UCS 13),¨html
+ expected←⊂'<title>APL is great!</title>'
+ expected,←⊂'<h1 id="topmost">APL is great!</h1>'
+ expected,←⊂'<h1 id="ch0001">ADOC (Class)</h1>'
+ →T.PassesIf∧/∨/¨expected⍷¨⊂html
 
-     →T.PassesIf 1 CommTools.YesOrNo'Did ADOC show up in your default browser with the title "APL is great?"'
-     R←T._OK
-
- :EndIf
+ R←T._OK

@@ -127,7 +127,7 @@ ul li, ol li {margin: 8pt 3pt;}
 <tr><th>Executed at</th><th>APLVersion</th><th>Memory (MB)</th></tr>
 </thead>
 <tbody>
-<tr><td>2026-12-30 14:43:59</td><td>Windows-64 ⋄ 19.0.55400.0 ⋄ W ⋄ Development</td><td>108</td></tr>
+<tr><td>2026-12-30 17:04:33</td><td>Mac-64 ⋄ 21.0.55109.0 ⋄ S ⋄ Development</td><td>114</td></tr>
 </tbody>
 </table>
 <p>Overall 82% of the testable code is covered.</p>
@@ -172,9 +172,9 @@ ul li, ol li {margin: 8pt 3pt;}
 <tr class="uncovered"><td><a href="#listing_31" title="Link to listing">#.ADOC.ADOC.ADOC.EncodeBlanksForNix</a></td><td>8←≢2-8,11</td><td>0</td><td>8</td></tr>
 <tr class="uncovered"><td><a href="#listing_32" title="Link to listing">#.ADOC.ADOC.ADOC.MarkupBookmarks</a></td><td>7←≢1-7</td><td>0</td><td>7</td></tr>
 <tr class="uncovered"><td><a href="#listing_33" title="Link to listing">#.ADOC.ADOC.ADOC.MarkupBold</a></td><td>5←≢2-6</td><td>0</td><td>5</td></tr>
-<tr><td><a href="#listing_34" title="Link to listing">#.ADOC.ADOC.ADOC.CreateTopOfBody</a></td><td>10←≢7-13,15-16,19</td><td>50</td><td>20</td></tr>
-<tr><td><a href="#listing_35" title="Link to listing">#.ADOC.ADOC.ADOC.RemoveIgnored</a></td><td>3</td><td>50</td><td>2</td></tr>
-<tr><td><a href="#listing_36" title="Link to listing">#.ADOC.ADOC.ADOC.View</a></td><td>9←≢12,21,24-25,27,29-31,33</td><td>53</td><td>19</td></tr>
+<tr><td><a href="#listing_34" title="Link to listing">#.ADOC.ADOC.ADOC.View</a></td><td>15←≢14-19,21,23-25,27,29-31,33</td><td>21</td><td>19</td></tr>
+<tr><td><a href="#listing_35" title="Link to listing">#.ADOC.ADOC.ADOC.CreateTopOfBody</a></td><td>10←≢7-13,15-16,19</td><td>50</td><td>20</td></tr>
+<tr><td><a href="#listing_36" title="Link to listing">#.ADOC.ADOC.ADOC.RemoveIgnored</a></td><td>3</td><td>50</td><td>2</td></tr>
 <tr><td><a href="#listing_37" title="Link to listing">#.ADOC.ADOC.ADOC.ReportEmbeddedClasses</a></td><td>4←≢6-9</td><td>56</td><td>9</td></tr>
 <tr><td><a href="#listing_38" title="Link to listing">#.ADOC.ADOC.ADOC.FinaliseHtml</a></td><td>15←≢22,25-26,34-35,37,39-40,42,47-50,58,61</td><td>62</td><td>39</td></tr>
 <tr><td><a href="#listing_39" title="Link to listing">#.ADOC.ADOC.ADOC.MakeScriptFromNamespace</a></td><td>9←≢16-19,21-23,31,38</td><td>64</td><td>25</td></tr>
@@ -810,7 +810,46 @@ $(document).ready(function() {
 <code class="emphasize">→[6]      ↑,/w</code>
 <code> [7]  }</code>
 </div>
-<code class="header" id="listing_34">#.ADOC.ADOC.ADOC.CreateTopOfBody &mdash; 50%<a class="float-right no-print no-underline top-links" href="#top" title="Go to the top of the document">&#8607;</a><a  class="float-right no-print no-underline top-links" href="#partly-covered" title="Go to the beginning of 'Partly-covered'">↑</a></code>
+<code class="header" id="listing_34">#.ADOC.ADOC.ADOC.View &mdash; 21%<a class="float-right no-print no-underline top-links" href="#top" title="Go to the top of the document">&#8607;</a><a  class="float-right no-print no-underline top-links" href="#partly-covered" title="Go to the beginning of 'Partly-covered'">↑</a></code>
+<div class="code-block"><code>  {r}←View filename</code>
+<code> [1]   :Access public</code>
+<code> [2]      ⍝ Fires up the default browser or uses the Ride browser to display "filename"</code>
+<code> [3]   ⎕WX←1</code>
+<code> [4]   r←⍬</code>
+<code> [5]   :If 3501⌶⍬ ⍝ Connected to Ride?</code>
+<code> [6]  ⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝</code>
+<code> [7]  ⍝ This did work in the past, but not anymore...</code>
+<code> [8]  ⍝          html←⊃⎕NGET EncodeBlanksForNix filename</code>
+<code> [9]  ⍝          title←'&lt;title'{{⍵↑⍨¯1+⍵⍳'&lt;'}⍵↓⍨(⍴⍺)+1⍳⍨⍺⍷⍵}∊html</code>
+<code> [10] ⍝          title(3500⌶)∊html</code>
+<code> [11] ⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝</code>
+<code> [12]      ⎕←']Open ',filename</code>
+<code> [13]  :Else</code>
+<code class="emphasize">→[14]      :Select P.APLTreeUtils2.GetOperatingSystem ⍬</code>
+<code class="emphasize">→[15]      :Case 'Win'</code>
+<code class="emphasize">→[16]          'wsh'⎕WC'OLEClient' 'WScript.Shell'</code>
+<code class="emphasize">→[17]          ((filename='/')/filename)←'\'</code>
+<code class="emphasize">→[18]          :If 0=≢_BrowserPath</code>
+<code class="emphasize">→[19]              {}wsh.Run'"',filename,'"'</code>
+<code> [20]          :Else</code>
+<code class="emphasize">→[21]              {}wsh.Run('"',(_BrowserPath~'"'),'" "',filename,'"')</code>
+<code> [22]          :EndIf</code>
+<code class="emphasize">→[23]      :Case 'Lin'</code>
+<code class="emphasize">→[24]          :If 0=≢_BrowserPath</code>
+<code class="emphasize">→[25]              {}⎕SH'xdg-open file://',(EncodeBlanksForNix filename),' &amp;'</code>
+<code> [26]          :Else</code>
+<code class="emphasize">→[27]              {}⎕SH _BrowserPath,' file://',(EncodeBlanksForNix filename),' &amp;'</code>
+<code> [28]          :EndIf</code>
+<code class="emphasize">→[29]      :Case 'Mac'</code>
+<code class="emphasize">→[30]          :If 0=≢_BrowserPath</code>
+<code class="emphasize">→[31]              {}⎕SH'open ',EncodeBlanksForNix filename</code>
+<code> [32]          :Else</code>
+<code class="emphasize">→[33]              {}⎕SH'open -a ',(EncodeBlanksForNix _BrowserPath),' ',EncodeBlanksForNix filename</code>
+<code> [34]          :EndIf</code>
+<code> [35]      :EndSelect</code>
+<code> [36]  :EndIf</code>
+</div>
+<code class="header" id="listing_35">#.ADOC.ADOC.ADOC.CreateTopOfBody &mdash; 50%<a class="float-right no-print no-underline top-links" href="#top" title="Go to the top of the document">&#8607;</a><a  class="float-right no-print no-underline top-links" href="#partly-covered" title="Go to the beginning of 'Partly-covered'">↑</a></code>
 <div class="code-block"><code>  CreateTopOfBody dummy</code>
 <code> [1]      ⍝ Creates the main toc with links to all chapters and adds</code>
 <code> [2]      ⍝ also the main header to the top of the document.</code>
@@ -843,51 +882,12 @@ $(document).ready(function() {
 <code> [29]  html←('&lt;a id="verytop"&gt;&lt;/a&gt;'),nl,html</code>
 <code> [30]  _HTML←html,_HTML</code>
 </div>
-<code class="header" id="listing_35">#.ADOC.ADOC.ADOC.RemoveIgnored &mdash; 50%<a class="float-right no-print no-underline top-links" href="#top" title="Go to the top of the document">&#8607;</a><a  class="float-right no-print no-underline top-links" href="#partly-covered" title="Go to the beginning of 'Partly-covered'">↑</a></code>
+<code class="header" id="listing_36">#.ADOC.ADOC.ADOC.RemoveIgnored &mdash; 50%<a class="float-right no-print no-underline top-links" href="#top" title="Go to the top of the document">&#8607;</a><a  class="float-right no-print no-underline top-links" href="#partly-covered" title="Go to the beginning of 'Partly-covered'">↑</a></code>
 <div class="code-block"><code>  names←RemoveIgnored names</code>
 <code> [1]     ⍝ Removes everything from `names` that starts with `IgnorePattern`.</code>
 <code> [2]  :If 0≠≢IgnorePattern</code>
 <code class="emphasize">→[3]      names←(~(⊂,IgnorePattern)≡¨(≢IgnorePattern)↑¨names)/names</code>
 <code> [4]  :EndIf</code>
-</div>
-<code class="header" id="listing_36">#.ADOC.ADOC.ADOC.View &mdash; 53%<a class="float-right no-print no-underline top-links" href="#top" title="Go to the top of the document">&#8607;</a><a  class="float-right no-print no-underline top-links" href="#partly-covered" title="Go to the beginning of 'Partly-covered'">↑</a></code>
-<div class="code-block"><code>  {r}←View filename</code>
-<code> [1]   :Access public</code>
-<code> [2]      ⍝ Fires up the default browser or uses the Ride browser to display "filename"</code>
-<code> [3]   ⎕WX←1</code>
-<code> [4]   r←⍬</code>
-<code> [5]   :If 3501⌶⍬ ⍝ Connected to Ride?</code>
-<code> [6]  ⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝</code>
-<code> [7]  ⍝ This did work in the past, but not anymore...</code>
-<code> [8]  ⍝          html←⊃⎕NGET EncodeBlanksForNix filename</code>
-<code> [9]  ⍝          title←'&lt;title'{{⍵↑⍨¯1+⍵⍳'&lt;'}⍵↓⍨(⍴⍺)+1⍳⍨⍺⍷⍵}∊html</code>
-<code> [10] ⍝          title(3500⌶)∊html</code>
-<code> [11] ⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝⍝</code>
-<code class="emphasize">→[12]      ⎕←']Open ',filename</code>
-<code> [13]  :Else</code>
-<code> [14]      :Select P.APLTreeUtils2.GetOperatingSystem ⍬</code>
-<code> [15]      :Case 'Win'</code>
-<code> [16]          'wsh'⎕WC'OLEClient' 'WScript.Shell'</code>
-<code> [17]          ((filename='/')/filename)←'\'</code>
-<code> [18]          :If 0=≢_BrowserPath</code>
-<code> [19]              {}wsh.Run'"',filename,'"'</code>
-<code> [20]          :Else</code>
-<code class="emphasize">→[21]              {}wsh.Run('"',(_BrowserPath~'"'),'" "',filename,'"')</code>
-<code> [22]          :EndIf</code>
-<code> [23]      :Case 'Lin'</code>
-<code class="emphasize">→[24]          :If 0=≢_BrowserPath</code>
-<code class="emphasize">→[25]              {}⎕SH'xdg-open file://',(EncodeBlanksForNix filename),' &amp;'</code>
-<code> [26]          :Else</code>
-<code class="emphasize">→[27]              {}⎕SH _BrowserPath,' file://',(EncodeBlanksForNix filename),' &amp;'</code>
-<code> [28]          :EndIf</code>
-<code class="emphasize">→[29]      :Case 'Mac'</code>
-<code class="emphasize">→[30]          :If 0=≢_BrowserPath</code>
-<code class="emphasize">→[31]              {}⎕SH'open ',EncodeBlanksForNix filename</code>
-<code> [32]          :Else</code>
-<code class="emphasize">→[33]              {}⎕SH'open -a ',(EncodeBlanksForNix _BrowserPath),' ',EncodeBlanksForNix filename</code>
-<code> [34]          :EndIf</code>
-<code> [35]      :EndSelect</code>
-<code> [36]  :EndIf</code>
 </div>
 <code class="header" id="listing_37">#.ADOC.ADOC.ADOC.ReportEmbeddedClasses &mdash; 56%<a class="float-right no-print no-underline top-links" href="#top" title="Go to the top of the document">&#8607;</a><a  class="float-right no-print no-underline top-links" href="#partly-covered" title="Go to the beginning of 'Partly-covered'">↑</a></code>
 <div class="code-block"><code>  r←ReportEmbeddedClasses refToClass</code>
@@ -2660,7 +2660,7 @@ $(document).ready(function() {
 <code> [12]  r,←⊂'a[href]:hover {color: #a83544; text-decoration-color: #a83544;}'</code>
 <code> [13]  r,←⊂'a.autoheader_anchor, a.autoheader_anchor:hover {color: inherit; text-decoration: none;}'</code>
 <code> [14]  r,←⊂'h1, h2, h3, h4, h5, h6 {font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif; color: #402a20; font-weight: 700; line-height: 1.25;}'</code>
-<code> [15]  r,←⊂'h1, h2, h3 {font-variant: small-caps; letter-spacing: 0.02em;}'</code>
+<code> [15]  r,←⊂'h1, h2, h3 {letter-spacing: 0.02em;}'</code>
 <code> [16]  r,←⊂'h1#topmost {font-size: 2.4em; text-align: center; letter-spacing: 0.04em; margin-top: 0; margin-bottom: 0.6em; padding: 0 0 0.25em 0; border-bottom: 3px double #b08d57;}'</code>
 <code> [17]  r,←⊂'#maintoc {box-sizing: border-box; margin-top: 1em; margin-bottom: 2.5em; padding: 14px 22px; background: #f2ead8; border: 1px solid #cdbb95; font-size: 16px; line-height: 1.45;}'</code>
 <code> [18]  r,←⊂'#maintoc h1 {max-width: none; font-size: 1.3em; text-align: left; margin: 0 0 0.4em 0; padding: 0; border: 0;}'</code>
@@ -2668,14 +2668,14 @@ $(document).ready(function() {
 <code> [20]  r,←⊂'#maintoc div {margin: 0.2em 0;}'</code>
 <code> [21]  r,←⊂'#maintoc div.subtoc {margin-left: 1.5em;}'</code>
 <code> [22]  r,←⊂'div.content h1[id^="ch"] {font-size: 46px; text-align: center; letter-spacing: 0.04em; margin: 0 0 10px 0; padding: 0 0 12px 0; border-bottom: 3px double #b08d57;}'</code>
-<code> [23]  r,←⊂'div.content &gt; div.header:first-of-type &gt; div.toctab + div.h_tag h2 {font-size: 22px; font-style: italic; font-variant: normal; font-weight: 400; letter-spacing: 0; color: #4a4235; text-align: center; margin: 0 0 8px 0; padding: 0; border: 0;}'</code>
+<code> [23]  r,←⊂'div.content &gt; div.header:first-of-type &gt; div.toctab + div.h_tag h2 {font-size: 22px; font-style: italic; font-weight: 400; letter-spacing: 0; color: #4a4235; text-align: center; margin: 0 0 8px 0; padding: 0; border: 0;}'</code>
 <code> [24]  r,←⊂'div.toctab {float: none; box-sizing: border-box; margin: 0.5em 0 1.5em 0; padding: 14px 20px; background: #f2ead8; border: 1px solid #cdbb95; font-size: 15px; line-height: 1.35;}'</code>
 <code> [25]  r,←⊂'body:has(div.toctab):not(:has(&gt; div.content ~ div.content)) div.toctab {position: fixed; top: 0; left: 0; bottom: 0; width: 290px; overflow: auto; margin: 0; padding: 36px 22px 36px 28px; border: 0; border-right: 1px solid #cdbb95;}'</code>
 <code> [26]  r,←⊂'div.toctab div {margin: 0 0 8px 0;}'</code>
 <code> [27]  r,←⊂'div.toctab a {text-decoration: none;}'</code>
 <code> [28]  r,←⊂'div.toctab a:hover {text-decoration: underline;}'</code>
-<code> [29]  r,←⊂'div.toctab div.level1, div.toctab div.level2 {font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; font-variant: small-caps; font-weight: 700; font-size: 16px; margin-top: 16px; padding: 10px 0 0 0; border-top: 1px solid #cdbb95;}'</code>
-<code> [30]  r,←⊂'div.toctab:has(div.level1) div.level2 {font-family: inherit; font-variant: normal; font-weight: 400; font-size: 15px; margin-top: 0; padding-top: 0; border-top: 0;}'</code>
+<code> [29]  r,←⊂'div.toctab div.level1, div.toctab div.level2 {font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; font-weight: 700; font-size: 16px; margin-top: 16px; padding: 10px 0 0 0; border-top: 1px solid #cdbb95;}'</code>
+<code> [30]  r,←⊂'div.toctab:has(div.level1) div.level2 {font-family: inherit; font-weight: 400; font-size: 15px; margin-top: 0; padding-top: 0; border-top: 0;}'</code>
 <code> [31]  r,←⊂'div.toctab div.level1:first-of-type, div.toctab div.level2:first-of-type {margin-top: 0; padding-top: 0; border-top: 0;}'</code>
 <code> [32]  r,←⊂'div.toctab div.level1 a, div.toctab div.level2 a {color: #402a20;}'</code>
 <code> [33]  r,←⊂'div.toctab:has(div.level1) div.level2 a {color: #8b2635;}'</code>
@@ -2699,7 +2699,7 @@ $(document).ready(function() {
 <code> [51]  r,←⊂'dt {font-weight: 700; margin-top: 0.75em;}'</code>
 <code> [52]  r,←⊂'blockquote {margin: 1em 0 1em 0.5em; padding: 0.1em 1em; border-left: 3px solid #b08d57; color: #4a4235;}'</code>
 <code> [53]  r,←⊂'img {max-width: 100%;}'</code>
-<code> [54]  r,←⊂'code {font-family: "APL385 Unicode", "APL386 Unicode", monospace; font-weight: 400; font-variant: normal; color: #8a2b1b; background: #efe7d3; border: 1px solid #e0d4b6; border-radius: 2px; font-size: 88%; padding: 0.05em 0.35em;}'</code>
+<code> [54]  r,←⊂'code {font-family: "APL385 Unicode", "APL386 Unicode", monospace; font-weight: 400; color: #8a2b1b; background: #efe7d3; border: 1px solid #e0d4b6; border-radius: 2px; font-size: 88%; padding: 0.05em 0.35em;}'</code>
 <code> [55]  r,←⊂'h1 code, h2 code, h3 code, h4 code {background: none; border: 0; padding: 0; color: inherit; font-size: 0.9em;}'</code>
 <code> [56]  r,←⊂'pre {font-family: "APL385 Unicode", "APL386 Unicode", monospace; font-size: 15px; line-height: 1.35; color: #3a352c; background: #f2ead8; border: 1px solid #d8caa8; border-left: 4px solid #b08d57; box-shadow: inset 0 0 0.5em rgba(176, 141, 87, 0.12); padding: 8px 14px; margin: 0.6em 0 1em 0; white-space: pre; overflow: auto;}'</code>
 <code> [57]  r,←⊂'pre &gt; code {background: none; border: 0; padding: 0; color: inherit; font-size: 100%;}'</code>
@@ -2708,11 +2708,11 @@ $(document).ready(function() {
 <code> [60]  r,←⊂'th {background: #e7dcbf; color: #402a20;}'</code>
 <code> [61]  r,←⊂'tbody tr:nth-child(even) {background: #f3ecdb;}'</code>
 <code> [62]  r,←⊂'h3[id$="_tocref"] {font-size: 1.9em; text-align: center; margin: 2.4em 0 0.6em 0; padding: 0 0 0.2em 0; border-bottom: 3px double #b08d57;}'</code>
-<code> [63]  r,←⊂'h4[id^="ch"] {font-size: 1.3em; font-variant: small-caps; letter-spacing: 0.02em; margin: 1.6em 0 0.4em 0; padding: 0 0 0.1em 0; border-bottom: 1px solid #cdbb95;}'</code>
+<code> [63]  r,←⊂'h4[id^="ch"] {font-size: 1.3em; letter-spacing: 0.02em; margin: 1.6em 0 0.4em 0; padding: 0 0 0.1em 0; border-bottom: 1px solid #cdbb95;}'</code>
 <code> [64]  r,←⊂'div.sublinks {margin: 0.3em 0 0.8em 0; font-family: "APL385 Unicode", "APL386 Unicode", monospace; font-size: 15px;}'</code>
 <code> [65]  r,←⊂'ol.sublinks {columns: 3; column-gap: 24px; margin: 0; padding-left: 2em;}'</code>
 <code> [66]  r,←⊂'ol.sublinks li {break-inside: avoid; margin: 0 0 2px 0;}'</code>
-<code> [67]  r,←⊂'div.goto {float: right; font-size: 13px; font-variant: small-caps; color: #6a5a48; margin: 18px 0 0 12px;}'</code>
+<code> [67]  r,←⊂'div.goto {float: right; font-size: 13px; color: #6a5a48; margin: 18px 0 0 12px;}'</code>
 <code> [68]  r,←⊂'div.goto a {color: #6a5a48; text-decoration: none;}'</code>
 <code> [69]  r,←⊂'h5.aplname {font-family: "APL385 Unicode", "APL386 Unicode", monospace; font-weight: 400; font-size: 19px; color: #402a20; margin: 1.2em 0 0.15em 0; padding: 0;}'</code>
 <code> [70]  r,←⊂'div.aplcode {font-size: 15px; color: #6a5a48; margin: 0.15em 0 0.6em 0;}'</code>

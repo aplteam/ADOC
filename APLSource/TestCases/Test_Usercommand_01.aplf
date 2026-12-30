@@ -5,7 +5,7 @@
 
  shouldBe←1⊃##.ADOC.ADOC.Version
  itIs←{⍵↑⍨⍵⍳' '}⎕SE.UCMD'ADOC -version'
- →T.PassesIf≡/{⍵/⍨3>+\'.'=⍵}¨shouldBe itIs
+ →T.PassesIf≡/{⍵/⍨3>+\'.'=⍵}∘{⍵↑⍨⍵⍳'+'}¨shouldBe itIs
 
  R←T._OK
 ⍝Done

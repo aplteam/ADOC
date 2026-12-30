@@ -3,6 +3,11 @@
  R←T._Failed
  ⎕TRAP←(999 'C' '. ⍝ Deliberate error')(0 'N')
 
+ :If 3501⌶⍬  ⍝ Connected to Ride? Then ADOC prints "]Open {filename}" and ignores -browser=, so nothing can fail
+     R←T._NotApplicable
+     :Return
+ :EndIf
+
  :Trap 11 911
      more←⎕SE.UCMD'Adoc #.ADOC.ADOC -browser=MyBrowser.exe'
      →T.FailsIf 1

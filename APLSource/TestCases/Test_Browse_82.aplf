@@ -9,7 +9,14 @@
  'Temp'#.⎕NS''
  #.Temp.Hello1←'World'
  #.Temp.⎕FX'r←Hello2' 'r←''World'''
- 'sendmsg'#.Temp.⎕NA'I4 USER32|SendMessageW U4 U4 U4 U4'
+ :Select APLTreeUtils2.GetOperatingSystem ⍬  ⍝ Any external function will do, but the library must exist
+ :Case 'Win'
+     'sendmsg'#.Temp.⎕NA'I4 USER32|SendMessageW U4 U4 U4 U4'
+ :Case 'Mac'
+     'sendmsg'#.Temp.⎕NA'I4 /usr/lib/libc.dylib|getpid'
+ :Else
+     'sendmsg'#.Temp.⎕NA'I4 libc.so.6|getpid'
+ :EndSelect
  #.Temp.ADOC_Doc←'First comment\\' 'Second comment\\' 'Third comment'
 
  myAdoc←⎕NEW ##.ADOC.ADOC
